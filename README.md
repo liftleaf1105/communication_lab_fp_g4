@@ -69,13 +69,15 @@ ofdm_interf/
 
 ---
 
-## 3. 快速上手與執行順序
+## 3. 快速上手與執行順序（下載即可直接跑）
 
-請先在 MATLAB 切換至 `ofdm_interf/scripts/`（或將 `ofdm_interf/` 加入 path）。
+支援兩種取得方式（**完全無本機絕對路徑相依**）：
+- **方式一（Git Clone）**：`git clone -b Ethan https://github.com/liftleaf1105/communication_lab_fp_g4.git`，在 MATLAB 開啟資料夾後執行 `startup`。
+- **方式二（直接下載 ZIP）**：下載 repo 中的 `ofdm_interf.zip` 並解壓縮，在 MATLAB 開啟 `ofdm_interf/` 資料夾（會自動執行 `startup.m` 加入所有路徑）。
 
 ### A. 純軟體驗證與模擬（不需 USRP）
 ```matlab
-cd('ofdm_interf/scripts');
+startup
 run_00_sim_selftest   % Gate G1：loopback 0 err、AWGN vs 理論、CFO ±30 kHz、smoke test
 run_22_sim_bj_pbj     % Gate G2：4-QAM Clean/BJ/PBJ_narrow/PBJ_half + 理論疊圖 → results/sim_bjpbj.csv
 ```
