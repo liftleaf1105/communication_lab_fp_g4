@@ -8,8 +8,8 @@ root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
 data_dir = fullfile(root, 'data');
 
-cond = struct('distance_m', 1.0, 'link', 'antenna', 'intf_type', 'none', 'injection', 'tx', ...
-    'room', 'lab', 'supervisor', '', 'notes', '');
+cond = struct('distance_m', NaN, 'link', 'unspecified', 'intf_type', 'none', ...
+    'injection', 'tx', 'rf_approved', true);
 hw = struct('tx_gain', 5, 'rx_gain', 10);
 M = 4;
 n_frames = 100;

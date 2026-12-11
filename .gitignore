@@ -1,0 +1,10 @@
+# Large raw IQ captures and MATLAB result binaries (keep CSVs & checksums in Git)
+ofdm_interf/data/*.mat
+ofdm_interf/results/*.mat
+
+# MATLAB / OS temporary files
+*.asv
+*.autosave
+*~
+.DS_Store
+Thumbs.db

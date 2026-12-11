@@ -15,28 +15,55 @@ pre = max(1, ref_start - 2000) : ref_start - 200;   % Noise-only samples just be
 
 P_n = mean(abs(r(pre) - mean(r(pre))).^2);
 P_sig = mean(abs(r(frame_rng)).^2) - mean(abs(r(pre)).^2);
-info.P_sig = P_sig;
+sig_valid = isfinite(P_sig) && P_sig > 0;
+info.signal_power_valid = sig_valid;
 info.P_n = P_n;
-info.snr_capture_db = 10 * log10(P_sig / P_n);
+info.noise_power_capture = P_n;
+if sig_valid
+    info.P_sig = P_sig;
+    info.snr_capture_db = 10 * log10(P_sig / max(P_n, eps));
+else
+    info.P_sig = NaN;
+    info.snr_capture_db = NaN;
+end
 
-y = r;
+z_tot = zeros(N, 1);
+on_tot = false(N, 1);
 info.intf = struct('type', {}, 'sir_db', {}, 'sir_frame_avg_db', {}, 'on_fraction', {});
-if isfield(C, 'intf') && ~isempty(C.intf)
+if sig_valid && isfield(C, 'intf') && ~isempty(C.intf)
     for k = 1:numel(C.intf)
-        [z, ii] = intf_generate(N, P, C.intf(k), P_sig, rs, ref_start);
-        y = y + z;
+        [z, ii, on_k] = intf_generate(N, P, C.intf(k), P_sig, rs, ref_start);
+        z_tot = z_tot + z;
+        on_tot = on_tot | on_k;
         info.intf(k) = ii;
     end
 end
+y = r + z_tot;
+if sig_valid
+    z_frame = z_tot(frame_rng);
+    on_frame = on_tot(frame_rng);
+    info.jammer_power_frame = mean(abs(z_frame).^2);
+    info.jammer_on_fraction = mean(on_frame);
+    if any(on_frame)
+        info.jammer_power_on = mean(abs(z_frame(on_frame)).^2);
+    else
+        info.jammer_power_on = 0;
+    end
+else
+    info.jammer_power_frame = NaN;
+    info.jammer_power_on = NaN;
+    info.jammer_on_fraction = NaN;
+end
 
 info.extra_noise_var = 0;
-if isfield(C, 'snr_db') && isfinite(C.snr_db)
+if sig_valid && isfield(C, 'snr_db') && isfinite(C.snr_db)
     v = P_sig / 10^(C.snr_db / 10) - P_n;
     if v > 0
         info.extra_noise_var = v;
         y = y + sqrt(v / 2) * (randn(rs, N, 1) + 1j * randn(rs, N, 1));
     end
 end
+info.noise_power_total = P_n + info.extra_noise_var;
 info.true_start = ref_start;
 info.noise_range = 1 : max(1, ref_start - 300);
 end

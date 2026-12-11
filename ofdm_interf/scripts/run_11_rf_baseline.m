@@ -13,7 +13,7 @@ if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 crit = struct('trigger_fail_max', 0.01, 'sync_min', 0.99, 'integrity_fail_max', 0.01, ...
     'ber4_hi_max', 1e-4, 'ber16_max', 1e-3, 'mer_spread_max_db', 1);
-files = dir(fullfile(data_dir, 'RF_clean_*.mat'));
+files = dir(fullfile(data_dir, 'RF_clean_dual_*.mat'));
 
 res = struct('category', {}, 'source', {}, 'label', {}, 'intf_type', {}, 'sir_db', {}, ...
     'snr_db', {}, 'rx_mode', {}, 'A', {}, 'Fs', {});

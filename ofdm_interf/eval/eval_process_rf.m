@@ -32,6 +32,35 @@ for m = 1:numel(modes)
     c = arrayfun(@(rr) rx_process_record(rr, P, modes{m}), R, 'UniformOutput', false);
     Fs = [c{:}];
     A = eval_aggregate(Fs, recs);
+    recs_keep = recs(keep);
+    txinfo = {recs_keep.txinj};
+    txinfo = txinfo(cellfun(@(v) isstruct(v) && isfield(v, 'signal_power_after_backoff'), txinfo));
+    A.signal_power = NaN;
+    A.jammer_power = NaN;
+    A.jammer_power_on = NaN;
+    A.jammer_on_fraction = NaN;
+    A.noise_power = NaN;
+    A.n_signal_power_valid = numel(txinfo);
+    rx_power = nan(numel(recs_keep), 1);
+    for j = 1:numel(recs_keep)
+        if ~isempty(recs_keep(j).rx)
+            rx_power(j) = mean(abs(double(recs_keep(j).rx)).^2);
+        end
+    end
+    A.n_rx_window_power_valid = sum(~isnan(rx_power));
+    A.rx_window_power = mean(rx_power, 'omitnan');
+    if ~isempty(txinfo)
+        A.signal_power = mean(cellfun(@(v) v.signal_power_after_backoff, txinfo));
+        A.jammer_power = mean(cellfun(@(v) v.jammer_power_after_backoff, txinfo));
+        has_on = cellfun(@(v) isfield(v, 'jammer_power_on_after_backoff'), txinfo);
+        if any(has_on)
+            A.jammer_power_on = mean(cellfun(@(v) v.jammer_power_on_after_backoff, txinfo(has_on)));
+        end
+        has_frac = cellfun(@(v) isfield(v, 'jammer_on_fraction'), txinfo);
+        if any(has_frac)
+            A.jammer_on_fraction = mean(cellfun(@(v) v.jammer_on_fraction, txinfo(has_frac)));
+        end
+    end
     res(end+1) = struct('category', "RF", 'source', string(file), 'label', meta.label, ...
         'intf_type', intf_type, 'sir_db', sir_db, 'snr_db', NaN, 'rx_mode', string(modes{m}), ...
         'A', A, 'Fs', Fs); %#ok<AGROW>

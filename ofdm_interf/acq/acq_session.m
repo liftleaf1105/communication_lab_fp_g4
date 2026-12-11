@@ -4,10 +4,11 @@ function out_file = acq_session(cfg)
 % and saves everything needed to re-run the receiver offline. No decoding happens here.
 %   cfg.label      : short name, e.g. 'clean_1m_4qam' or 'txinj_tone_sir10'
 %   cfg.condition  : struct describing the setup (distance_m, link 'antenna'/'cabled', interferer,
-%                    attenuators, who supervised, notes). Stored as-is with the data.
+%                    as configured by the operator). Stored as-is with the data.
 %   cfg.n_frames, cfg.seed0, cfg.M, cfg.fs, cfg.hw (see acq_default_hw), cfg.out_dir
 %   cfg.txinj      : [] for a clean link, or interferer settings added at the transmitter
 cfg = fill_defaults(cfg);
+acq_confirm_rf(cfg);                                % Confirm injected-interference sessions
 P = ofdm_config('fs', cfg.fs, 'M', cfg.M);
 hw = acq_default_hw(cfg.hw);
 if ~exist(cfg.out_dir, 'dir')
@@ -27,11 +28,8 @@ t_start = datetime('now');
 for f = 1:cfg.n_frames
     seed = cfg.seed0 + f;
     T = make_tx_frame(P, seed);
-    x = T.frame;
-    txi = [];
-    if ~isempty(cfg.txinj)
-        [x, txi] = acq_txinject(x, P, cfg.txinj, seed + 1e6);
-    end
+    is_dual = strcmp(hw.topology, 'dual_tx_2901');
+    [x, txi] = acq_txinject(T.frame, P, cfg.txinj, seed + 1e6, is_dual);
     tx_buf = repmat(x, hw.n_copies, 1);
     [cap, alog] = acq_capture_raw(radio_Tx, radio_Rx, tx_buf, gate, P, hw);
 

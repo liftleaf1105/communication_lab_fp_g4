@@ -11,7 +11,7 @@ data_dir = fullfile(root, 'data');
 
 intf_desc = struct('intf_type', 'tone', 'f_off', 3 * 15625 + 2e3, 'itx_gain_db', 0, ...
     'itx_distance_m', 1.0, 'sir_db', NaN);           % Fill in what instance B is running
-cond = struct('distance_m', 1.0, 'link', 'antenna', 'room', 'lab', 'supervisor', '', 'notes', '');
+cond = struct('distance_m', 1.0, 'link', 'antenna');
 fn = fieldnames(intf_desc);
 for i = 1:numel(fn)
     cond.(fn{i}) = intf_desc.(fn{i});

@@ -45,12 +45,24 @@ s = s .* exp(1j * 2 * pi * C.cfo_hz * n / P.fs);
 
 P_sig = mean(abs(s(frame_rng)).^2);
 info.P_sig = P_sig;
-y = s;
+z_tot = zeros(N, 1);
+on_tot = false(N, 1);
 info.intf = struct('type', {}, 'sir_db', {}, 'sir_frame_avg_db', {}, 'on_fraction', {});
 for k = 1:numel(C.intf)
-    [z, ii] = intf_generate(N, P, C.intf(k), P_sig, rs, info.true_start);
-    y = y + z;
+    [z, ii, on_k] = intf_generate(N, P, C.intf(k), P_sig, rs, info.true_start);
+    z_tot = z_tot + z;
+    on_tot = on_tot | on_k;
     info.intf(k) = ii;
+end
+y = s + z_tot;
+z_frame = z_tot(frame_rng);
+on_frame = on_tot(frame_rng);
+info.jammer_power_frame = mean(abs(z_frame).^2);
+info.jammer_on_fraction = mean(on_frame);
+if any(on_frame)
+    info.jammer_power_on = mean(abs(z_frame(on_frame)).^2);
+else
+    info.jammer_power_on = 0;
 end
 
 if C.pn_linewidth_hz > 0

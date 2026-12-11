@@ -1,4 +1,4 @@
-function [z, info] = intf_generate(N, P, I, P_ref, rs, frame_start)
+function [z, info, on] = intf_generate(N, P, I, P_ref, rs, frame_start)
 % INTF_GENERATE: Interference waveform of N samples, scaled to a given SIR.
 %   P_ref       : desired-signal power over the frame (same reference used for SNR)
 %   rs          : RandStream (reproducible)
@@ -19,6 +19,7 @@ on = true(N, 1);
 switch lower(I.type)
     case 'none'
         z = zeros(N, 1);
+        on = false(N, 1);
         info = struct('type', "none", 'sir_db', Inf, 'sir_frame_avg_db', Inf, 'on_fraction', 0);
         return;
     case 'awgn'
