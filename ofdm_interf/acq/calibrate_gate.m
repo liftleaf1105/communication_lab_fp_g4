@@ -10,7 +10,7 @@ for b = 1:n_blocks + 2
     if b > 2 && len > 0                          % Skip the first 2 blocks (start-up transient)
         pk = max(pk, max(abs(r(1:len))));
         acc = acc + sum(abs(r(1:len)).^2);
-        cnt = cnt + len;
+        cnt = cnt + double(len);
     end
 end
 if pk == 0
