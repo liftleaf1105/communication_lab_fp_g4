@@ -10,7 +10,7 @@ addpath(genpath(root));
 data_dir = fullfile(root, 'data');
 
 cond = struct('distance_m', NaN, 'link', 'unspecified', 'intf_type', 'none');
-hw = struct('tx_gain', 20, 'rx_gain', 20, 'topology', 'dual_tx_2901');
+hw = struct('tx_gain', 30, 'rx_gain', 20, 'topology', 'dual_tx_2901');
 
 files = {};
 for M = [4 16]

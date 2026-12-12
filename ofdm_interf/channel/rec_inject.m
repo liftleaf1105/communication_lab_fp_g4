@@ -11,7 +11,11 @@ rs = RandStream('mt19937ar', 'Seed', seed);
 r = double(r(:));
 N = length(r);
 frame_rng = ref_start : ref_start + P.frame_len - 1;
-pre = max(1, ref_start - 2000) : ref_start - 200;   % Noise-only samples just before the frame
+pre_end = ref_start - 200;
+if isfield(C, 'noise_end') && ~isempty(C.noise_end) && isfinite(C.noise_end)
+    pre_end = min(pre_end, round(C.noise_end));
+end
+pre = max(1, pre_end - 1800) : max(1, pre_end);     % Noise-only samples before the first copy/trigger
 
 P_n = mean(abs(r(pre) - mean(r(pre))).^2);
 P_sig = mean(abs(r(frame_rng)).^2) - mean(abs(r(pre)).^2);
@@ -65,5 +69,5 @@ if sig_valid && isfield(C, 'snr_db') && isfinite(C.snr_db)
 end
 info.noise_power_total = P_n + info.extra_noise_var;
 info.true_start = ref_start;
-info.noise_range = 1 : max(1, ref_start - 300);
+info.noise_range = 1 : max(1, pre_end - 100);
 end
