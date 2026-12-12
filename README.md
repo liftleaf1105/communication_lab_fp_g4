@@ -47,7 +47,7 @@ ofdm_interf/
 │   ├── acq_capture_raw.m       # 原始 IQ 擷取（只對硬體錯誤重試，no_trigger 計入 FER）
 │   └── acq_session.m           # 完整量測 session 管理與 .mat 存檔
 ├── channel/                    # 模擬通道與干擾產生器
-│   ├── intf_generate.m         # 干擾波形（awgn/tone/narrowband/ofdm/pulsed）← 組員擴充點
+│   ├── intf_generate.m         # 干擾波形（awgn/tone/narrowband/ofdm/pulsed/sweep/arbitrary/random）← 組員擴充點
 │   ├── ch_apply.m              # SIM 通道（fading, CFO, 干擾, phase noise, AWGN, IQ, DC）
 │   └── rec_inject.m            # REC：在乾淨硬體 IQ 上數位注入干擾並記錄功率
 ├── rx/                         # 唯一的離線 Receiver（Lab 5 DSP 核心）
@@ -138,11 +138,11 @@ run_22_sim_bj_pbj     % Gate G2：4-QAM Clean/BJ/PBJ_narrow/PBJ_half + 理論疊
 
 **不需要修改任何 Receiver（`rx/`）或擷取底層（`acq/`）程式碼！** 只需兩步：
 
-1. 在 `ofdm_interf/channel/intf_generate.m` 的 `switch lower(I.type)` 中新增 `case`（`pulsed` 已內建）：
-   - `sweep`：線性 chirp（`f_lo`, `f_hi`, `sweep_period`），對瞬時頻率積分產生相位。
-   - `random`：每段 `seg_len` 用 `rs` 隨機切換頻率／開關／類型（務必使用傳入的 `rs` 保持可重現）。
-   - `arbitrary`：依使用者給定 64 點頻域 mask 濾波白雜訊。
-2. 在情境清單（參考 `common/bjpbj_scenarios.m`）加入新項目，直接沿用 `bjpbj_grid`、`run_22_sim_bj_pbj`、`run_23_rec_bj_pbj`、`run_33_bjpbj_rf_acquire`、`run_34_bjpbj_rf_eval`。
+1. 在 `ofdm_interf/channel/intf_generate.m` 的 `switch lower(I.type)` 中新增 `case`（`pulsed`、`sweep`、`arbitrary`、`random` 已內建，僅供離線 SIM／REC）：
+   - `sweep`：頻寬 `bw` 的帶限雜訊，中心頻率在 `f_off ± sweep_bw/2` 間每 `period` 個樣本線性掃一次（Schösser et al., arXiv 2606.02102, Sec. III-C-2），對瞬時頻率積分產生相位。
+   - `random`：每個 OFDM symbol 內，52 個 active subcarrier 各以機率 `duty` 被干擾（Yun et al., arXiv 2510.02640, Eq. (4)、Sec. VI-A），symbol 邊界對齊 frame。
+   - `arbitrary`：依 64 點頻域振幅 `mask` = d(k) 濾波白雜訊（Kaplan AJ，碩論 Sec. 4.3.3、Eq. (4.1)；d 全 1 即 BJ）。
+2. 在情境清單（參考 `common/bjpbj_scenarios.m`）加入新項目，直接沿用 `bjpbj_grid`、`run_22_sim_bj_pbj`、`run_23_rec_bj_pbj`、`run_33_bjpbj_rf_acquire`、`run_34_bjpbj_rf_eval`。`Sweep`／`AJ`／`Random` 由 `bjpbj_scenarios(P, true)` 取得，預設呼叫（含 RF 腳本）不變；檢查項目見 `run_00_sim_selftest` 第 5 節。
 
 ---
 
