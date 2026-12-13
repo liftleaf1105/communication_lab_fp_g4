@@ -2,11 +2,13 @@
 
 本專案以 Lab 5 已驗證的 Conventional OFDM 收發機為基礎，建立一套 **SIM（數值模擬）／REC（乾淨硬體 IQ 數位注入）／RF（USRP 實體量測）共用同一套離線 Receiver** 的實驗平台。
 
-> **目前進度（Week 15，2026-12-12 晚間更新）**
+> **目前進度（Week 15，2026-12-13 更新）**
 > - ✅ **軟體模擬與離線管線**（MATLAB R2025b）：`run_00_sim_selftest` 全部 PASS（含第 5 節 Sweep／AJ／Random 檢查）；`run_22_sim_bj_pbj` 200 frames/點，且可在另一台電腦逐位元重現 `results/sim_bjpbj.csv`。
 > - ✅ **實體硬體量測**（2026-12-12 下午，`shihting` 分支，實驗電腦 MATLAB R2025a）：H0、G3 Clean Baseline、G4 Replay 皆 PASS；REC 100/100 參考 frame 有效；RF 雙天線 OTA 20 組 session 已跑完，但前後 control 判定 `DRIFT`（`valid_run = false`），RF 結果僅供趨勢參考。細節與上機紀錄見根目錄 **`HANDOVER_SHIHTING.md`**。
 > - ✅ **硬體補測**（2026-12-12 晚間，同一組 USRP、MATLAB R2025b）：H0 PASS；`PBJ_narrow` 20／25 dB 以相同設定與 seed 重測，同步率 100%（下午 5%／0%）；每種 `M` 錄 2 個不同時間的 clean session，G3 跨 session 穩定度 PASS；G4 PASS（見 4.C、3.B）。
 > - ✅ **新干擾 Sweep／AJ（Arbitrary）／Random**：SIM（`run_24`，200 frames/點）、REC（`run_25`，99 frames）、**RF 雙天線 OTA（`run_35`／`run_36`，100 frames/session）**皆完成。RF 三組 clean control 一致（`valid_run = true`）；以 REC 估計實際接收 SIR 比 nominal 高約 4.2–4.8 dB（見 4.D）。
+> - ✅ **Pulse 干擾（2026-12-13，10% duty, 1 ms 雜訊脈衝）**：SIM（`run_26`，200 frames/點，含相位平均 `theory_pulse`）、REC（`run_27`，100 frames）、**RF 雙天線 OTA（`run_37`／`run_38`，13 sessions，`valid_run = true`，0 重錄，13/13 G4 Replay & SHA-256 PASS）**全數完成，7 種干擾情境均具備 SIM／REC／RF 完整實測（見 4.E）。
+> - ✅ **延伸離線分析與報告／Demo 工具（2026-12-13）**：Preamble vs Payload 與 Pilot 導頻攻擊（`run_28`，見 4.F）、16-QAM vs 4-QAM REC 全七情境對照（`run_29`，見 4.G）、**16-QAM Dual-TX OTA 精選實測（`run_39`／`run_39b`，19 sessions，`valid_run = true`，19/19 G4 PASS，見 4.G）**、7 種干擾時頻指紋圖與 4-Panel 受害解剖圖（`run_40`）、以及 96×100 影像傳輸 Live／Replay／SIM Demo Dashboard（`run_41`）。
 
 ---
 
@@ -40,6 +42,7 @@ ofdm_interf/
 │   ├── build_frame.m           # Lab 5 原始 TX frame 產生器
 │   ├── make_tx_frame.m         # 固定 seed 可重現 TX frame
 │   ├── bjpbj_scenarios.m       # 唯一情境定義：預設 BJ / PBJ_narrow / PBJ_half（SIM/REC/RF 共用）；(P, true) → Sweep / AJ / Random（SIM/REC 與 run_35 RF）
+│   ├── pulse_scenarios.m       # Pulse 脈衝干擾定義（10% duty, 1 ms 雜訊脈衝，SIM/REC/RF 共用）
 │   ├── bjpbj_grid.m            # 掃描條件產生器
 │   └── bjpbj_relabel.m         # 依檔名／label 還原情境名稱
 ├── acq/                        # 硬體擷取層（只存原始 IQ，不做解調）
@@ -66,11 +69,17 @@ ofdm_interf/
 │   ├── theory_bj_pbj.m         # 解析理論 BER（每 tone SJR = SIR * Nb/52，已與 Ideal-CSI 驗證）
 │   └── eval_plot_sweep.m
 ├── scripts/                    # 依編號執行的主腳本（詳見下表）
-├── data/                       # 原始 IQ（.mat 不進 Git）；rf_ext/ 為 run_35 的 session 與 session_log CSV
+├── data/                       # 原始 IQ（.mat 不進 Git）；rf_ext/（run_35）、rf_pulse/（run_37）、rf_16qam/（run_39）含 session_log CSV
 ├── results/                    # CSV 摘要、checksum、圖（.mat 已被 .gitignore 忽略）
 │   ├── figures_sweep_aj_random/# run_24 的 9 張圖（PNG），06–09 為六種情境同圖比較
 │   ├── figures_rec_ext/        # run_25 的 8 張圖（REC、SIM vs REC）
-│   └── figures_rf_ext/         # run_36 的 10 張圖（RF、SIM vs REC vs RF，含估計接收 SIR）
+│   ├── figures_rf_ext/         # run_36 的 10 張圖（RF、SIM vs REC vs RF，含估計接收 SIR）
+│   ├── figures_pulse/          # run_26 / run_27 的 Pulse SIM、REC、理論線與 7 情境總圖
+│   ├── figures_rf_pulse/       # run_38 的 8 張圖（Pulse SIM/REC/RF、接收 SIR 平移、等平均功率 vs BJ）
+│   ├── figures_preamble_pilot/ # run_28 的 6 張圖（Preamble vs Payload、Pilot 攻擊與 per-tone BER）
+│   ├── figures_rec_16qam/      # run_29 的 6 張圖（16-QAM vs 4-QAM 全 7 情境 REC 對照）
+│   ├── figures_rf_16qam/       # run_39b 的 5 張圖（16-QAM RF 實測、估計接收 SIR、16-QAM vs 4-QAM RF）
+│   └── figures_report_visuals/ # run_40 / run_41 的報告視覺化圖（7 種干擾時頻指紋、4-Panel 解剖圖、Demo 預覽）
 ├── HARDWARE.md                 # 實驗室操作速查表
 └── verify_py/                  # 原始 Python/numpy 鏡像驗證（尚未包含 sweep/arbitrary/random）
 ```
@@ -82,12 +91,17 @@ ofdm_interf/
 - **Git Clone（建議）**：`git clone https://github.com/liftleaf1105/communication_lab_fp_g4.git`，切到所需分支（`shihting`：硬體實測；`sweep-aj-random-jammers`：新干擾 + 合併 `shihting`），在 MATLAB 開啟 `ofdm_interf/` 後執行 `startup`。
 - **ZIP**：repo 中的 `ofdm_interf.zip` 為 2026-12-11 版本，**不含**之後的硬體修正與新干擾，請改用 Git。
 
-### A. 純軟體驗證與模擬（不需 USRP）
+### A. 純軟體驗證、模擬與視覺化（不需 USRP）
 ```matlab
 startup
-run_00_sim_selftest          % Gate G1：loopback 0 err、AWGN vs 理論、CFO ±30 kHz、smoke test、第 5 節 Sweep/AJ/Random 檢查
-run_22_sim_bj_pbj            % Gate G2：4-QAM Clean/BJ/PBJ_narrow/PBJ_half + 理論疊圖 → results/sim_bjpbj.csv
-run_24_sim_sweep_aj_random   % 同 run_22 設定：Clean/Sweep/AJ/Random + 理論（AJ、Random）+ 六情境同圖 → results/sim_sweep_aj_random.csv
+run_00_sim_selftest             % Gate G1：loopback 0 err、AWGN vs 理論、CFO ±30 kHz、smoke test、第 5 節 Sweep/AJ/Random 檢查
+run_22_sim_bj_pbj               % Gate G2：4-QAM Clean/BJ/PBJ_narrow/PBJ_half + 理論疊圖 → results/sim_bjpbj.csv
+run_24_sim_sweep_aj_random      % 同 run_22 設定：Clean/Sweep/AJ/Random + 理論（AJ、Random）+ 六情境同圖 → results/sim_sweep_aj_random.csv
+run_26_sim_pulse                % Pulse SIM（SIR −10:5:25 dB）+ 相位平均 theory_pulse + 七情境同圖 → results/sim_pulse.csv
+run_28_sim_preamble_vs_payload  % Preamble vs Payload 時域攻擊 & Pilot vs Data-only 頻域攻擊 → results/sim_preamble_pilot.csv
+run_29_rec_16qam_vs_4qam        % 16-QAM REC（BJ/PBJ/Pulse）vs 4-QAM REC 對照 → results/rec_16qam.csv
+run_40_report_visuals           % 產出 7 種干擾時頻指紋圖 + 4-Panel 受害解剖圖 → results/figures_report_visuals/
+run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表板（預設 SIM 模式，可切換 REPLAY / LIVE USRP）
 ```
 
 ### B. 實體硬體流程（接上 USRP-2901 + USRP-2920）
@@ -104,12 +118,17 @@ run_24_sim_sweep_aj_random   % 同 run_22 設定：Clean/Sweep/AJ/Random + 理�
 | **7. RF 分析** | `run_34_bjpbj_rf_eval` | 檢查前後 control 是否 drift（MER 差 ≤ 1 dB）、匯出 `results/rf_bjpbj.csv` 與 SIM/REC/RF 對照圖 | ⚠️ 下午 `DRIFT`（`valid_run = false`）；晚間 PBJ_narrow 20／25 dB 重測見 4.C |
 | **8. 新干擾 RF 擷取** | `run_35_ext_rf_acquire` | Sweep/AJ/Random × SIR 0–25 dB + BJ／PBJ_half 10、15 dB 同場錨點（沿用 run_33 seed）+ 前／中／後 3 組 clean control；順序以固定 seed 打亂；背景雜訊峰值 > 2 × `ctrl_pre` 或 > 5 個 `no_trigger` 時自動重錄一次；擷取存在 `data/rf_ext/`。**預設 `dry_run = true` 且逐次 `YES`**，由呼叫端設定 `dry_run = false`（批次核准時 `skip_prompt = true`）；`resume = true` 可續跑 | ✅ 25 session（19:54–20:14），0 個被標記重錄 |
 | **9. 新干擾 RF 分析** | `run_36_ext_rf_eval` | 與 run_34 相同的 receiver 與 drift 規則；以 REC 估計接收 SIR；匯出 `results/rf_sweep_aj_random.csv`、`rf_sweep_aj_random_sir_offset.csv` 與 `figures_rf_ext/` | ✅ `valid_run = true` |
+| **10. Pulse REC** | `run_27_rec_pulse` | 以乾淨硬體 IQ 離線注入 Pulse（SIR −10:5:25 dB，**不發射**） | ✅ 100 frames（`results/rec_pulse.csv`） |
+| **11. Pulse RF 擷取** | `run_37_pulse_rf_acquire` | Pulse（SIR −10:5:25 dB，8 點）+ BJ 10／15 dB 錨點 + 前／中／後 3 組 clean control（共 13 sessions，固定 seed 37 打亂），存在 `data/rf_pulse/`；**預設 `dry_run = true`** | ✅ 13 sessions（2026-12-13 14:04–14:15），0 組重錄、0 次斷線 |
+| **12. Pulse RF 分析** | `run_38_pulse_rf_eval` | `practical`/`full_search` 評估、drift rule、接收端 SIR 估計、G4 replay & SHA-256 校驗、3 組對照圖（含等平均功率 Pulse vs BJ） | ✅ `valid_run = true`，13/13 G4 PASS（`results/rf_pulse.csv`） |
+| **13. 16-QAM RF 擷取** | `run_39_16qam_rf_acquire` | `BJ`/`PBJ_narrow`/`Sweep`（5–20 dB）+ `Pulse`（0–15 dB）+ 前／中／後 3 組 control（19 sessions），存在 `data/rf_16qam/`；**預設 `dry_run = true`** | ✅ 19 sessions（2026-12-13 15:11–15:34），`Sweep +20` 遇外部訊號中止後以 `resume` 補齊 |
+| **14. 16-QAM RF 分析** | `run_39b_16qam_rf_eval` | 16-QAM drift rule（MER 差 ≤ 1 dB 且 sync ≥ 99%）、接收端 SIR 估計、G4 replay & SHA-256、16-QAM vs 4-QAM RF 圖 | ✅ `valid_run = true`，19/19 G4 PASS（`results/rf_16qam.csv`） |
 
 ---
 
 ## 4. 情境定義與已驗證結果摘要
 
-六組情境在相同 `sir_db` 下具有相同的數位干擾總功率（公平比較條件）：
+七組情境在相同 in-burst `sir_db` 下具有相同的干擾開啟時數位功率（`Pulse` 10% duty 的整張 frame 平均干擾功率低 10 dB，等平均功率比較見 4.E）：
 
 | 情境 | `intf_generate` 類型 | 中心偏移 / 頻寬 | 受影響 Data Tones | 受影響 Pilots | `rho_data` | `rho_active` |
 |---|---|---|---|---|---|---|
@@ -119,6 +138,7 @@ run_24_sim_sweep_aj_random   % 同 run_22 設定：Clean/Sweep/AJ/Random + 理�
 | `Sweep` | `sweep` | 中心 0 Hz，瞬時 100 kHz，每 1 ms 掃過 812.5 kHz（每 symbol 移動 65 kHz） | 每 symbol 約 6–7 個，整張 frame 48 / 48 都會被掃到 | 隨時間 4 / 4 | — | — |
 | `AJ` | `arbitrary` | `d = √(2/3)` 於 `[-26..-14]`、`√(4/3)` 於 `[-13..-1]`、其餘 0（Kaplan AJ2，ρ = 0.5） | 24 / 48 (`[-26..-1]`，後半功率 2 倍) | 2 / 4 (`-21, -7`) | 0.500（標稱） | 0.500（標稱） |
 | `Random` | `random` | 每個 OFDM symbol，52 個 active tone 各以機率 ρ = 0.25 被干擾 | 平均 12 / 48 每 symbol（隨機） | 平均 1 / 4 每 symbol | 0.25（期望值） | 0.25（期望值） |
+| `Pulse` | `pulsed` (`noise`) | 0 Hz / 1 MHz，10% duty、週期 1 ms（每 1000 samples 開 100 samples ≈ 1.25 symbol） | 開啟時 48 / 48（時域約 10%） | 開啟時 4 / 4 | — | — |
 
 > `Sweep`／`AJ`／`Random` 的 `rho_*` 與覆蓋欄位在 CSV 中為 `NaN`（`bjpbj_add_measurements` 只定義 `awgn`／`narrowband`，與 `pulsed` 相同），上表為標稱值。
 
@@ -212,6 +232,50 @@ run_24_sim_sweep_aj_random   % 同 run_22 設定：Clean/Sweep/AJ/Random + 理�
 - **同步差異**：RF 在 nominal 5 dB（估計接收約 9 dB）已有 24–84% 同步，SIM/REC 需 15 dB；RF 干擾只在 burst 期間發射（SIM/REC 為整段連續），報告中需註明。
 - `AJ` 25 dB 的 BER 2.9e-4 來自單一 frame（FER 0.01），與 4-QAM clean 19:53 的單一錯誤 frame 類似，原因尚未調查。
 
+### E. Pulse 干擾（10% duty, 1 ms，`run_26`/`run_27`/`run_37`/`run_38`，2026-12-13）
+
+| In-burst SIR (dB) | Frame-avg SIR (dB) | SIM BER (`genie`) | REC BER (`genie`) | RF Sync (`practical`) | RF BER (`practical`) | RF FER | RF MER (dB) | RF Back-off |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| −10 | 0.0 | `1.28e-1` | `1.34e-1` | 78% | `3.25e-2` | 1.00 | 6.03 | `5.60 dB` |
+| −5 | +5.0 | `7.68e-2` | `7.35e-2` | 76% | `1.17e-2` | 1.00 | 11.06 | `0.78 dB` |
+| 0 | +10.0 | `2.76e-2` | `2.40e-2` | 90% | `1.22e-3` | 1.00 | 14.87 | `0 dB` |
+| +5 | +15.0 | `3.02e-3` | `3.04e-3` | 100% | `6.88e-5` | 0.34 | 17.04 | `0 dB` |
+| +10 | +20.0 | `4.79e-5` | `8.75e-5` | 100% | `0` | 0 | 21.11 | `0 dB` |
+| +15～+25 | +25～+35 | `0` | `0` | 100% | `0` | 0 | 22.99–24.07 | `0 dB` |
+| **BJ +10（同場錨點）** | +10.0 | `3.2e-3` | `~0` | 100% | `0` | **0** | **14.43** | `0 dB` |
+| **BJ +15（同場錨點）** | +15.0 | `0` | `1.04e-6` | 100% | `0` | **0** | **18.39** | `0 dB` |
+
+- **有效性**：前／中／後 3 組 clean control `MER = [23.81, 23.49, 23.69] dB`（最大差 0.32 dB）、`FER = [0, 0, 0]` → **`valid_run = true`**；13/13 檔案 G4 重播與 SHA-256 皆 PASS（`capture_checksums_rf_pulse_20261213.csv`），全程 0 重錄、0 USB 斷線。
+- **接收 SIR 偏移**：同場 `BJ` 錨點中位數 `+6.66 dB`（6.56–6.75 dB），`Pulse` 中位數 `+7.42 dB`（`+10 dB` 單點 `+6.73 dB`）；平移後 RF BER 曲線與 SIM／REC `genie_timing` 曲線重合（`figures_rf_pulse/04`）。
+- **時域功率集中交叉現象**：以相同**整張 frame 平均干擾功率（Frame-avg SIR）**比較，低平均 SIR（0 dB）時 `Pulse` BER 低於 `BJ`（90% 時間乾淨）；約 +5 dB 交叉；中高平均 SIR（+10～+20 dB）時 `Pulse` 遠劣於 `BJ`。同場 RF `Frame-avg SIR = +10 dB` 下，`BJ (+10 dB)` 與 `Pulse (0 dB)` 平均 MER 幾乎相等（`14.43` vs `14.87 dB`），但 `BJ` 零錯誤（FER 0%）、`Pulse` 卻造成 **FER 100%（BER 1.22e-3）**。
+- **Back-off 註記**：僅 `−10 dB`（平均 5.60 dB）與 `−5 dB`（平均 0.78 dB）在雙天線發射端觸發 DAC 防削波 back-off，平移至估計接收 SIR 後與無 back-off 的 SIM／REC 曲線一致。
+
+### F. 目標型干擾離線分析（Preamble vs Payload、Pilot 攻擊，`run_28_sim_preamble_vs_payload`，4-QAM SIM）
+
+- **時域精準打擊**：`BJ_payload`（只打 96.15% 資料區）在 `SIR ≥ 0 dB` 維持 100% 同步；`BJ_preamble`（僅打前 320 samples = **3.85% 時間**，總能量少 14.15 dB）在 `SIR ≤ 5 dB` 即讓同步歸零，且在 `genie_timing` 下因摧毀 LTS 通道估計，於相同總能量（`Frame-avg SIR ≈ 14–15 dB`）造成 `BER = 0.115`（較 `BJ_all` 的 `5.2e-7` 高出 >200,000 倍）。
+- **導頻攻擊（`SIR = 10 dB`，`figures_preamble_pilot/06`）**：`PBJ_data_only`（7 data、0 pilot）誤差僅限被干擾載波（其餘 41 載波 BER = 0）；移頻蓋住 1 根 pilot（`PBJ_pilot_hit`）使所有未干擾載波集體出現 ~1% BER；`Pilot_only`（**0 data 載波被打**、僅打 4 根 pilot）因相位追蹤崩潰使全部 48 根資料載波集體達 ~13.5% BER（整體 13.7%，為 `BJ_all` 的 42 倍）。
+
+### G. 16-QAM vs 4-QAM REC 全七情境對照與 16-QAM Dual-TX OTA 實測（`run_29`、`run_39`/`run_39b`）
+
+**1. 16-QAM REC 全七情境（`run_29_rec_16qam_vs_4qam`，100 frames 真實 16-QAM 硬體 IQ）**：
+- 乾淨 16-QAM baseline 本身 `MER = 22.25 dB`、`BER = 3.85e-5`、`FER = 0.16`；全部 7 種干擾（`BJ`/`PBJ_narrow`/`PBJ_half`/`Sweep`/`AJ`/`Random`/`Pulse`）皆已完成 REC 實測（`results/rec_16qam.csv`、`results/figures_rec_16qam/`）。
+- **高階調變代價（約 6–7 dB）**：16-QAM 各干擾 BER 曲線較 4-QAM 右移約 6–7 dB，`BJ` vs `PBJ_narrow` 交叉點由 ~6 dB 右移至 **~13.5 dB**；於 `SIR = 25 dB` 時 4-QAM 已全數零錯誤，16-QAM 面對 `PBJ_narrow`（`1.29e-3`）、`Sweep`（`5.54e-4`）、`Random`（`3.69e-4`）仍維持高誤碼（FER 93–100%）。
+- **AJ vs PBJ_half 一致性保留**：在 16-QAM 下 `AJ` 與 `PBJ_half`（同為 ρ = 0.5）於 −5～25 dB 的 BER 依舊幾乎完全重合（如 15 dB：`2.87e-2` vs `2.91e-2`；25 dB：`2.00e-4` vs `2.23e-4`），再次驗證 Kaplan 結論跨調變階數成立。
+- **同步率與 QAM 階數無關**：16-QAM 與 4-QAM 的 `practical` 同步率曲線幾乎重疊（STS/LTS 前導碼與資料調變階數無關）。
+
+**2. 16-QAM Dual-TX OTA 精選實測（`run_39`/`run_39b`，`results/rf_16qam.csv`，100 frames/session，nominal SIR）**：
+
+| Nominal SIR (dB) | `BJ` (BER / Sync) | `PBJ_narrow` (BER / Sync) | `Sweep` (BER / Sync) | `Pulse` *(frame-avg +10 dB)* (BER / Sync) |
+|---:|---|---|---|---|
+| 0 | – | – | – | `1.66e-2` / 92% |
+| 5 | **`6.76e-2`** / 100% | `4.13e-2` / 87% | `5.65e-2` / 85% | `8.89e-3` / 95% |
+| 10 | `7.98e-3` / 100% | **`2.12e-2`** / 100% | **`2.03e-2`** / 100% | `2.53e-4` / 99% |
+| 15 | `3.10e-4` / 100% | **`6.41e-3`** / 100% | **`4.44e-3`** / 100% | `5.84e-5` / 99% (`FER 0.18`) |
+| 20 | `6.88e-5` / 100% | **`6.31e-4`** / 100% | **`2.26e-4`** / 100% | – |
+
+- **有效性與偏移**：3 組 clean control `MER = [23.52, 23.40, 23.60] dB`（最大差 0.21 dB）、`Sync = [1, 1, 1]`、`BER ≈ 2.7e-5–3.7e-5`（`FER = 0.10–0.13`，屬 16-QAM 底噪）→ **`valid_run = true`**；19/19 檔案 G4 重播與 SHA-256 皆 PASS（`capture_checksums_rf_16qam_20261213.csv`）。接收 SIR 偏移中位數：`BJ` `+7.06 dB`、`Sweep` `+6.86 dB`；平移後 16-QAM RF 與 16-QAM REC 曲線高度吻合（`figures_rf_16qam/02`）。
+- **OTA 實機交叉與高階脆弱度**：在 `Nominal 5 dB`（RX ~12 dB），`BJ` 仍差於 `PBJ_narrow`（`6.76e-2` vs `4.13e-2`）；跨過 `10 → 15 → 20 dB` 後發生反轉，`PBJ_narrow` 誤碼率高出 `BJ` 達 **9–21 倍**（且在 15–20 dB 同設定下 4-QAM 早已近乎零誤碼）。
+
 ### Receiver 診斷模式
 
 - `practical`：完整 Lab 5 流程（trigger gate → sync → demod）。SIM/REC 在 SIR ≤ 10 dB 時六種情境都會先在 trigger／sync 失效。
@@ -254,7 +318,7 @@ run_24_sim_sweep_aj_random   % 同 run_22 設定：Clean/Sweep/AJ/Random + 理�
 2. **B210 USB**：檢查線材與 USB 3 埠（見第 1 節）；`run_10`／`run_33` 沒有斷線重試。
 3. **單一錯誤 frame 與 MER 異常**：4-QAM clean 19:53 與 `AJ` 25 dB 各有 1 個 frame 大量錯誤；晚間 REC `PBJ_half` 0 dB MER −30 dB；`Sweep`／`Random` 10 dB 接收 SIR 估計偏高。尚未調查。
 4. **安全預設值**：合併回 `main` 前把 `run_33_bjpbj_rf_acquire.m` 改回 `dry_run = true` 與逐次 `YES` 確認。
-5. **Pulse**：`run_20`／`run_21`（tone/narrowband/ofdm/pulsed/awgn）的結果尚未提交，且 SIR 範圍（−10:5:30）、M（4 與 16）、通道（none/rayleigh_flat/tdl，僅 `run_21`）與 BJ/PBJ 框架不同，若要同圖比較需另跑對齊設定。
+5. **Pulse（✅ 已完成）**：已依 `PLAN_PULSE.md` 完成 `pulse_scenarios`、`run_26`（SIM + `theory_pulse`）、`run_27`（REC）、`run_37`/`run_38`（RF 13 sessions，`valid_run = true`），結果見 4.E；另新增 `run_28`（Preamble/Pilot）、`run_29`（16-QAM REC）、`run_40`（報告視覺化）、`run_41`（Demo Dashboard）。
 6. **量測欄位標準化**：為時變干擾（Sweep、Random）與 Pulse 定義覆蓋欄位（目前為 `NaN`）。
 7. 重建 `ofdm_interf.zip`；`verify_py` 鏡像尚未包含新干擾。
 8. 發 Pull Request 合併回 `main`。
