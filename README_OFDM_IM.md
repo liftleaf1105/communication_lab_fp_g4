@@ -36,8 +36,14 @@
      - **`OFDM-IM (4,3,4-QAM)` 在高 SIR 下穩定勝過 Classical 4-QAM OFDM**：於 Lab 5 AWGN 通道下，`BJ @ 10 dB`（`1.9e-3` vs `3.4e-3`）、`PBJ_narrow @ 20 dB`（`5.0e-5` vs `1.3e-4`，低 2.6 倍）、`Pulse @ 10 dB`（`1.8e-5` vs `3.9e-5`，低 >2 倍）；於 6-tap Rayleigh 衰落通道下，`Clean`、`BJ`、`PBJ_half`、`Random`、`Pulse` 於 `SIR ≥ 20 dB` 皆優於傳統 OFDM。
      - **`(4,3,4-QAM)` 優於 `(4,2,8-PSK)`**：維持相同 `2.0 bps/subc` 時，`(4,2,8-PSK)` 升階成 8-PSK 的星座距離損失大於 $\sqrt{2}$ 功率紅利；而 `(4,3,4-QAM)` 保留 4-QAM、無浪費索引組合（$C(4,3)=4=2^2$）且每個主動子載波多 +1.25 dB 功率，是後續上 USRP 實測的最佳候選設定。
 
-### C. 順手修正
-- 更新 `ofdm_interf/scripts/run_39b_16qam_rf_eval.m` 與 `results/figures_rf_16qam/04_RF_16QAM_vs_4QAM_BER_nominal.png`：將 4-QAM `PBJ_narrow` 的 20 / 25 dB 對照點改由乾淨重測檔 `rf_pbj_narrow_rerun_20261212.csv` 取代，消除原本受外部干擾造成的上翹點。
+### C. 干擾波形視覺化腳本與圖表修正
+- **新增純干擾波形繪圖腳本（`ofdm_interf/scripts/run_42_plot_jammer_waveforms.m`）**：直接呼叫專案唯一干擾產生器 `intf_generate.m`，在不混入 OFDM 訊號下繪製全部 7 種主干擾 + `Pilot_only` 的**時域包絡 `|z(t)|`**、**頻域 Welch PSD（標示 OFDM 頻帶與 4 根 Pilot 位置）**與**時頻瀑布圖（STFT）**，輸出 5 張報告／簡報用圖至 `ofdm_interf/results/figures_jammer_waveforms/`：
+  - `01_All_Jammers_Time_Domain.png`：8 種干擾時域包絡 2×4 總覽。
+  - `02_All_Jammers_Freq_Domain_PSD.png`：8 種干擾頻域 PSD 2×4 總覽（可一眼看出 `PBJ_narrow` 避開 Pilot、`AJ` 兩階 3 dB 階梯、`Random` 的 DC notch 與 `Pilot_only` 四根尖峰）。
+  - `03_All_Jammers_Spectrogram_STFT.png`：8 種干擾時頻瀑布圖 2×4 總覽。
+  - `04_Summary_3Col_BJ_PBJnarrow_Sweep_Pulse.png`：簡報三欄並排圖（時域｜頻域｜時頻）— `BJ`、`PBJ_narrow`、`Sweep`、`Pulse`。
+  - `05_Summary_3Col_PBJhalf_AJ_Random_Pilot.png`：簡報三欄並排圖（時域｜頻域｜時頻）— `PBJ_half`、`AJ`、`Random`、`Pilot_only`。
+- **修正 16-QAM vs 4-QAM 對照圖**：更新 `ofdm_interf/scripts/run_39b_16qam_rf_eval.m` 與 `results/figures_rf_16qam/04_RF_16QAM_vs_4QAM_BER_nominal.png`，將 4-QAM `PBJ_narrow` 的 20 / 25 dB 對照點改由乾淨重測檔 `rf_pbj_narrow_rerun_20261212.csv` 取代，消除原本受外部干擾造成的上翹點。
 
 ---
 
@@ -46,6 +52,7 @@
 ```matlab
 cd ofdm_interf
 startup
+run_42_plot_jammer_waveforms  % 繪製 8 種純干擾波形（時域包絡 |z(t)|、頻域 PSD、時頻 STFT）
 run_50_sim_ofdm_im_kaplan     % 重現 Kaplan ITNAC 2020 Figs. 2, 3, 6 + ABEP 理論上界
 run_51_sim_ofdm_im_vs_lab5    % 同速率/同功率下 OFDM-IM vs Lab 5 4-QAM OFDM（7 種干擾 × 2 種通道）
 ```
