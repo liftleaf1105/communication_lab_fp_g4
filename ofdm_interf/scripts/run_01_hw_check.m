@@ -49,7 +49,11 @@ if ~isempty(idx_2920)
         end
         rx_ok = nValid >= 10 && nOvf == 0;
         detail = sprintf('%d valid, %d empty, %d overflow, noise rms %.2e, peak %.2e', nValid, nEmpty, nOvf, median(rmsv), pk);
+        release(rx);
+        clear rx c;
     catch ME
+        if exist('rx', 'var'), try release(rx); catch, end; clear rx; end
+        clear c;
         detail = ME.message;
     end
 end
