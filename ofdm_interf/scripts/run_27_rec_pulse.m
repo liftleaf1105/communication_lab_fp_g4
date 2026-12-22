@@ -1,15 +1,15 @@
 %% run_27_rec_pulse: REC category. Clean hardware frames with Pulse jamming added digitally.
 % Mirrors run_25_rec_sweep_aj_random (4-QAM, SIR -10:5:25, capture SNR kept, seed0 2300).
-% Uses existing results/rf_baseline.mat. No USRP is touched.
-% Outputs: results/rec_pulse.mat, results/rec_pulse.csv, results/figures_pulse/REC_*.png.
+% Uses existing results/gates/rf_baseline.mat. No USRP is touched.
+% Outputs: results/pulse_4qam/rec_pulse.{mat,csv}, results/pulse_4qam/figures/rec/REC_*.png.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_pulse');
+out_dir = exp_results_dir('pulse_4qam');
+fig_dir = exp_fig_dir('pulse_4qam', 'rec');
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
 
-B = load(fullfile(out_dir, 'rf_baseline.mat'));
+B = load(find_result('rf_baseline.mat'));
 M = 4;
 sirs = -10:5:25;
 files = B.baseline_files(contains(B.baseline_files, sprintf('_%dqam', M)));
@@ -37,7 +37,7 @@ eval_plot_sweep(T, 'sync_rate', 'REC', 'practical', 'REC Pulse, sync success (pr
 eval_plot_sweep(T, 'evm_pct', 'REC', 'genie_timing', 'REC Pulse, EVM (genie timing)');
 
 % SIM vs REC comparison in the same axes
-sf = fullfile(out_dir, 'sim_pulse.mat');
+sf = find_result('sim_pulse.mat');
 if exist(sf, 'file')
     Sm = load(sf, 'T');
     for md = ["practical", "genie_timing"]

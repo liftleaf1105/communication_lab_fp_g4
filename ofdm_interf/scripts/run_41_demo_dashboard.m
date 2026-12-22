@@ -25,7 +25,7 @@ tx_bits = logical(img_tx(:));
 
 % Preload real 2920 clean hardware capture if available (for REPLAY backup mode)
 ref_clean = [];
-bf = fullfile(root, 'results', 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     cf = B.baseline_files(contains(B.baseline_files, '_4qam'));
@@ -84,7 +84,7 @@ st = struct('seed', 41000, 'radio_Tx', [], 'radio_Rx', [], 'gate', NaN, 'running
 run_once();
 
 if headless_preview
-    fig_dir = fullfile(root, 'results', 'figures_report_visuals');
+    fig_dir = exp_fig_dir('report', 'visuals');
     if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
     exportgraphics(fig, fullfile(fig_dir, '06_Demo_Dashboard_Preview.png'), 'Resolution', 150);
     delete(fig);
@@ -131,7 +131,7 @@ end
         elseif mode_idx == 2
             src_str = 'REPLAY (Real 2920 IQ)';
             if isempty(ref_clean)
-                lbl_status.String = 'REPLAY unavailable: results/rf_baseline.mat not found. Switch to SIM.';
+                lbl_status.String = 'REPLAY unavailable: results/gates/rf_baseline.mat not found. Switch to SIM.';
                 return;
             end
             C_rec = struct('intf', I, 'snr_db', Inf, 'noise_end', min(ref_clean.ref_start, ref_clean.g) - 200);

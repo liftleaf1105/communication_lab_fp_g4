@@ -4,7 +4,7 @@
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
 data_dir = exp_data_dir('bjpbj_4qam');
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('bjpbj_4qam');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 files = dir(fullfile(data_dir, 'RF_dualtx_*_4qam_*.mat'));
@@ -67,8 +67,8 @@ eval_plot_sweep(T, 'evm_pct', 'RF', 'practical', 'RF (dual-TX), EVM (practical)'
 
 % SIM / REC / RF side by side per scenario (separate lines, same axes)
 R = []; Sm = [];
-if exist(fullfile(out_dir, 'rec_bjpbj.mat'), 'file'), R = load(fullfile(out_dir, 'rec_bjpbj.mat'), 'T'); end
-if exist(fullfile(out_dir, 'sim_bjpbj.mat'), 'file'), Sm = load(fullfile(out_dir, 'sim_bjpbj.mat'), 'T'); end
+if exist(find_result('rec_bjpbj.mat'), 'file'), R = load(find_result('rec_bjpbj.mat'), 'T'); end
+if exist(find_result('sim_bjpbj.mat'), 'file'), Sm = load(find_result('sim_bjpbj.mat'), 'T'); end
 for sc = ["BJ", "PBJ_narrow", "PBJ_half"]
     figure('Name', "SIM vs REC vs RF: " + sc); hold on;
     add_line(T, sc, 'practical', 's-', 'RF (dual-TX, nominal SIR)');

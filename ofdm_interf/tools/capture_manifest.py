@@ -10,7 +10,7 @@ What it does
   1. Finds every RF_*.mat below data/ (also in the old folders rf_ext, rf_pulse, rf_16qam and in rejected/).
   2. Assigns each file to an experiment with the ordered RULES below (first match wins). A file that
      matches no rule is reported as 'unclassified' and is never moved or guessed.
-  3. Computes SHA-256 and compares it with every results/capture_checksums*.csv record (by file name).
+  3. Computes SHA-256 and compares it with every results/**/capture_checksums*.csv record (by file name).
      A MISMATCH aborts the whole run before anything is moved. 'no_record' means no checksum was
      recorded earlier (for example the 2026-12-12 afternoon BJ/PBJ captures).
   4. With --apply: renames the file into data/<experiment>/ (rejected/ files go to
@@ -40,9 +40,9 @@ def _top(parts):
 RULES = [
     ('sweep_aj_random_4qam', 'old folder rf_ext', lambda p, n, t: _top(p) == 'rf_ext'),
     ('pulse_4qam', 'old folder rf_pulse', lambda p, n, t: _top(p) == 'rf_pulse'),
-    ('ota_16qam', 'old folder rf_16qam', lambda p, n, t: _top(p) == 'rf_16qam'),
+    ('all_jammers_16qam', 'old folder rf_16qam', lambda p, n, t: _top(p) == 'rf_16qam'),
     ('clean', 'clean baseline captures (run_10)', lambda p, n, t: n.startswith('RF_clean_dual_')),
-    ('ota_16qam', '16-QAM dual-TX session', lambda p, n, t: '_16qam_' in n),
+    ('all_jammers_16qam', '16-QAM dual-TX session', lambda p, n, t: '_16qam_' in n),
     ('pulse_4qam', 'Pulse dual-TX session', lambda p, n, t: n.startswith('RF_dualtx_Pulse_')),
     ('sweep_aj_random_4qam', 'Sweep/AJ/Random dual-TX session',
      lambda p, n, t: re.match(r'RF_dualtx_(Sweep|AJ|Random)_', n) is not None),
@@ -103,15 +103,14 @@ def classify(parts, name, stamp):
 
 def load_records(results_dir):
     rec = {}
-    if not os.path.isdir(results_dir):
-        return rec
-    for fn in sorted(os.listdir(results_dir)):
-        if fn.startswith('capture_checksums') and fn.endswith('.csv'):
-            with open(os.path.join(results_dir, fn), newline='', encoding='utf-8') as f:
-                for row in csv.DictReader(f):
-                    if row.get('file') and row.get('sha256'):
-                        rec.setdefault(os.path.basename(row['file'].replace('\\', '/')), set()).add(
-                            row['sha256'].strip().lower())
+    for dp, _dn, fns in os.walk(results_dir):          # results/<experiment>/capture_checksums*.csv
+        for fn in sorted(fns):
+            if fn.startswith('capture_checksums') and fn.endswith('.csv'):
+                with open(os.path.join(dp, fn), newline='', encoding='utf-8') as f:
+                    for row in csv.DictReader(f):
+                        if row.get('file') and row.get('sha256'):
+                            rec.setdefault(os.path.basename(row['file'].replace('\\', '/')), set()).add(
+                                row['sha256'].strip().lower())
     return rec
 
 

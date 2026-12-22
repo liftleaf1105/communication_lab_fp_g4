@@ -1,9 +1,11 @@
 %% run_32_rf_eval: offline receiver + metrics for all RF captures (category RF)
+% LEGACY: tone / narrowband / co-channel OFDM / pulsed experiment from before the BJ-PBJ framework (its results were never committed);
+% superseded by run_22 ... run_39. Kept for reference and moved to scripts/legacy/, so the repository root is three levels up.
 % RF rows are reported next to (never pooled with) REC and SIM rows of the same nominal condition.
-root = fileparts(fileparts(mfilename('fullpath')));
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 addpath(genpath(root));
 data_dir = exp_data_dir('legacy');
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('legacy');
 
 files = [dir(fullfile(data_dir, 'RF_ctrl_*.mat')); dir(fullfile(data_dir, 'RF_txinj_*.mat')); ...
     dir(fullfile(data_dir, 'RF_ota_*.mat'))];

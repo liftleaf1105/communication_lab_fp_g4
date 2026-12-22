@@ -4,7 +4,7 @@
 % 5) Sweep / AJ / Random generator checks and SIM + REC (emulated captures) smoke test
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('gates');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 modes = {'practical', 'genie_timing'};
 pass = true;

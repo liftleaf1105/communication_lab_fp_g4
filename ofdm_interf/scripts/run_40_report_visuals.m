@@ -1,5 +1,5 @@
 %% run_40_report_visuals: Generate publication-ready report & slide visuals (no USRP touched).
-% Produces into results/figures_report_visuals/:
+% Produces into results/report/figures/visuals/:
 %   01_7Jammers_Spectrogram_Fingerprint.png : 2x4 time-frequency spectrograms (Clean + 7 jammers)
 %   02_4Panel_Anatomy_PBJ_narrow.png        : 4-panel victim anatomy (time, per-tone, 2D heatmap, constellation)
 %   03_4Panel_Anatomy_Sweep.png             : 4-panel victim anatomy (diagonal sweep track!)
@@ -10,8 +10,7 @@
 % absent locally. Each subplot explicitly labels its data provenance (RF / REC / SIM).
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_report_visuals');
+fig_dir = exp_fig_dir('report', 'visuals');
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
 
@@ -22,7 +21,7 @@ S_pul = pulse_scenarios(P);
 
 % Optional REC reference frame (real 2920 clean hardware IQ) for fallback
 ref_clean = [];
-bf = fullfile(out_dir, 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     cfiles = B.baseline_files(contains(B.baseline_files, '_4qam'));

@@ -1,10 +1,12 @@
 %% run_20_rec_eval: recorded-IQ evaluation (category REC) on baseline-passing clean captures
+% LEGACY: tone / narrowband / co-channel OFDM / pulsed experiment from before the BJ-PBJ framework (its results were never committed);
+% superseded by run_22 ... run_39. Kept for reference and moved to scripts/legacy/, so the repository root is three levels up.
 % The same captured frames are reused for every condition (repeatable). Interference is added
 % digitally after the RF chain, so REC isolates the receiver's response to the interference.
-root = fileparts(fileparts(mfilename('fullpath')));
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-B = load(fullfile(out_dir, 'rf_baseline.mat'));
+out_dir = exp_results_dir('legacy');
+B = load(find_result('rf_baseline.mat'));
 
 types = {'tone', 'narrowband', 'ofdm', 'pulsed', 'awgn'};
 sirs = -10:5:30;

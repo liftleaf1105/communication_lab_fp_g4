@@ -9,11 +9,11 @@
 % Tested under BOTH:
 %   - Lab 5 Flat/AWGN channel (fading = 'none', SNR = 27.6 dB, CFO = 1493 Hz)
 %   - Frequency-selective TDL fading (6 equal-power taps within CP, SNR = 30 dB, CFO = 1493 Hz)
-% Outputs: results/sim_ofdm_im_vs_lab5.csv, results/sim_ofdm_im_vs_lab5.mat, results/figures_ofdm_im/Lab5_*.png
+% Outputs: results/ofdm_im/sim_ofdm_im_vs_lab5.{csv,mat}, results/ofdm_im/figures/sim/Lab5_*.png
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_ofdm_im');
+out_dir = exp_results_dir('ofdm_im');
+fig_dir = exp_fig_dir('ofdm_im', 'sim');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
@@ -102,7 +102,7 @@ T = cell2table(rows, 'VariableNames', {'channel', 'scheme', 'intf_type', 'sir_db
 save(fullfile(out_dir, 'sim_ofdm_im_vs_lab5.mat'), 'T', 'P', 'IM_43', 'IM_42', 'sirs', 'n_frames', '-v7.3');
 writetable(T, fullfile(out_dir, 'sim_ofdm_im_vs_lab5.csv'));
 
-% --- Plots into results/figures_ofdm_im/ ---
+% --- Plots into results/ofdm_im/figures/sim/ ---
 plot_ch_compare(T, 'AWGN_Lab5', ["BJ", "PBJ_narrow", "Sweep", "Pulse"], ...
     fullfile(fig_dir, 'Lab5_01_AWGN_OFDM_IM_vs_OFDM.png'), ...
     'Lab 5 AWGN Channel (SNR 27.6 dB, 2.0 bps/subc): OFDM-IM vs Classical 4-QAM OFDM');

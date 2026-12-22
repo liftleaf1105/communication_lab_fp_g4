@@ -1,11 +1,13 @@
 %% run_21_sim_eval: software simulation (category SIM), calibrated to the measured clean baseline
+% LEGACY: tone / narrowband / co-channel OFDM / pulsed experiment from before the BJ-PBJ framework (its results were never committed);
+% superseded by run_22 ... run_39. Kept for reference and moved to scripts/legacy/, so the repository root is three levels up.
 % SNR and CFO are taken from the baseline captures so that SIM, REC and RF start from the same
 % operating point. Fading cases (flat Rayleigh, short TDL inside the CP) are SIM-only: the
 % lab link is short and nearly static, so they show what the hardware results do NOT cover.
-root = fileparts(fileparts(mfilename('fullpath')));
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-B = load(fullfile(out_dir, 'rf_baseline.mat'));
+out_dir = exp_results_dir('legacy');
+B = load(find_result('rf_baseline.mat'));
 
 types = {'tone', 'narrowband', 'ofdm', 'pulsed', 'awgn'};
 sirs = -10:5:30;

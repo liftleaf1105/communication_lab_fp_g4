@@ -7,7 +7,7 @@
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
 data_dir = fullfile(root, 'data');                      % one sub-folder per experiment (see exp_data_dir)
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('gates');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 files = dir(fullfile(data_dir, '*', 'RF_*.mat'));     % every experiment folder; rejected/ sub-folders are skipped
 if isempty(files)

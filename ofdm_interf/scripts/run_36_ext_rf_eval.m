@@ -11,7 +11,7 @@
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
 data_dir = exp_data_dir('sweep_aj_random_4qam');
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('sweep_aj_random_4qam');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 files = dir(fullfile(data_dir, 'RF_dualtx_*_4qam_*.mat'));
@@ -55,8 +55,8 @@ end
 % Received-SIR estimate against REC (needs rec_sweep_aj_random.mat; rec_bjpbj.mat for the anchors)
 rec = struct('intf_type', {}, 'sir_db', {}, 'rx_mode', {}, 'A', {});
 for fn = ["rec_sweep_aj_random.mat", "rec_bjpbj.mat"]
-    if exist(fullfile(out_dir, fn), 'file')
-        Z = load(fullfile(out_dir, fn), 'res');
+    if exist(find_result(fn), 'file')
+        Z = load(find_result(fn), 'res');
         for z = Z.res(:)'
             rec(end+1) = struct('intf_type', z.intf_type, 'sir_db', z.sir_db, 'rx_mode', z.rx_mode, 'A', z.A); %#ok<AGROW>
         end
@@ -104,8 +104,8 @@ eval_plot_sweep(T, 'sync_rate', 'RF', 'practical', 'RF (dual-TX), sync success (
 
 % SIM / REC / RF per scenario: BER against SIR. RF is drawn at nominal SIR and, when estimated, at the
 % received SIR. SIM / REC use genie timing (their practical receiver does not sync below 15 dB).
-Sm = load_T(out_dir, ["sim_sweep_aj_random.mat", "sim_bjpbj.mat"]);
-Rm = load_T(out_dir, ["rec_sweep_aj_random.mat", "rec_bjpbj.mat"]);
+Sm = load_T(["sim_sweep_aj_random.mat", "sim_bjpbj.mat"]);
+Rm = load_T(["rec_sweep_aj_random.mat", "rec_bjpbj.mat"]);
 for sc = ["Sweep", "AJ", "Random", "BJ", "PBJ_half"]
     V = sortrows(T(T.intf_type == sc & T.rx_mode == "practical" & isfinite(T.sir_db), :), 'sir_db');
     if isempty(V), continue; end
@@ -121,6 +121,9 @@ for sc = ["Sweep", "AJ", "Random", "BJ", "PBJ_half"]
 end
 disp(T(T.rx_mode == "practical", {'label', 'sir_db', 'rx_sir_est_db', 'sync_rate', 'ber', 'fer', 'mer_db', 'backoff_db_mean', 'valid_run'}));
 
+% Save every figure of this script so the PNGs can be rebuilt from the repository.
+eval_save_figs(exp_fig_dir('sweep_aj_random_4qam', 'rf'));
+
 function y = floor0(v)
 % Zero BER drawn at 1e-7 on the log axis; NaN (no frame decoded) stays NaN, so no point is drawn
 y = v;
@@ -130,11 +133,11 @@ function e = err_pow(r)
 % Error power summed over the data tones, relative to the signal power per tone
 e = sum(r.A.evm_sub .^ 2, 'omitnan');
 end
-function T = load_T(out_dir, names)
+function T = load_T(names)
 T = [];
 for fn = names
-    if exist(fullfile(out_dir, fn), 'file')
-        Z = load(fullfile(out_dir, fn), 'T');
+    if exist(find_result(fn), 'file')
+        Z = load(find_result(fn), 'T');
         if isempty(T)
             T = Z.T;
         else

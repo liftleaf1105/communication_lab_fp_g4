@@ -1,10 +1,12 @@
 %% run_30_rf_acquire_txinj: supervised RF captures with the interferer added at the transmitter
+% LEGACY: tone / narrowband / co-channel OFDM / pulsed experiment from before the BJ-PBJ framework (its results were never committed);
+% superseded by run_22 ... run_39. Kept for reference and moved to scripts/legacy/, so the repository root is three levels up.
 % The interferer goes through the real DAC, RF chain, air/cable and receiver together with the
 % frame, so receiver effects (gain, quantization, I/Q imbalance, phase noise) act on both.
 % It shares the desired signal's channel and CFO (not an independent interferer).
 % A clean control session is recorded before and after the sweep to detect drift.
 % Run only after run_11 reports PASS for the same setup.
-root = fileparts(fileparts(mfilename('fullpath')));
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 addpath(genpath(root));
 data_dir = exp_data_dir('legacy');
 

@@ -1,16 +1,16 @@
 %% run_39c_16qam_all7_rf_eval: Offline evaluation of run_39 16-QAM dual-TX RF sessions.
-% Evaluates data/ota_16qam/ (BJ, PBJ_narrow, Pulse, Sweep + 3 clean controls):
+% Evaluates data/all_jammers_16qam/ (BJ, PBJ_narrow, Pulse, Sweep + 3 clean controls):
 %   - practical and full_search modes
 %   - 16-QAM drift rule: MER spread <= 1 dB and sync_rate >= 0.99 across controls
 %     (clean 16-QAM at MER ~22-24 dB has inherent bit errors so FER > 0.01 is expected)
-%   - Received-SIR offset estimation against results/rec_16qam.mat
-%   - G4 bit-exact replay + SHA-256 checksums -> results/capture_checksums_rf_16qam_<date>.csv
-%   - Plots into results/figures_rf_16qam/
+%   - Received-SIR offset estimation against results/all_jammers_16qam/rec_16qam.mat
+%   - G4 bit-exact replay + SHA-256 checksums -> results/all_jammers_16qam/capture_checksums_rf_16qam_<date>.csv
+%   - Plots into results/all_jammers_16qam/figures/rf_all7/
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = exp_data_dir('ota_16qam');
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_rf_16qam_all7');
+data_dir = exp_data_dir('all_jammers_16qam');
+out_dir = exp_results_dir('all_jammers_16qam');
+fig_dir = exp_fig_dir('all_jammers_16qam', 'rf_all7');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
@@ -79,7 +79,7 @@ T.valid_run = repmat(drift_ok, height(T), 1);
 % Received-SIR estimate against rec_16qam.mat
 O = table();
 T.rx_sir_est_db = nan(height(T), 1);
-rec_file = fullfile(out_dir, 'rec_16qam.mat');
+rec_file = find_result('rec_16qam.mat');
 if exist(rec_file, 'file')
     Z = load(rec_file, 'res');
     rec = Z.res;
@@ -118,8 +118,8 @@ all_order = ["BJ", "PBJ_narrow", "PBJ_half", "Sweep", "AJ", "Random", "Pulse"];
 present = reshape(unique(T.intf_type(isfinite(T.sir_db)), 'stable'), 1, []);
 sc_list = [all_order(ismember(all_order, present)), setdiff(present, all_order, 'stable')];
 cols = lines(numel(sc_list));
-Trec16 = load_csv(out_dir, 'rec_16qam.csv');
-T4_rf = load_csvs(out_dir, ["rf_bjpbj.csv", "rf_sweep_aj_random.csv", "rf_pulse.csv"]);
+Trec16 = load_csv('rec_16qam.csv');
+T4_rf = load_csvs(["rf_bjpbj.csv", "rf_sweep_aj_random.csv", "rf_pulse.csv"]);
 
 % --- Fig 1: 16-QAM RF BER vs nominal SIR ---
 figure('Name', '01_RF_16QAM_BER_vs_nominal_SIR'); hold on;
@@ -213,14 +213,14 @@ function V = sub_T(T, sc, md)
 if isempty(T), V = table(); return; end
 V = sortrows(T(T.intf_type == sc & T.rx_mode == md & isfinite(T.sir_db), :), 'sir_db');
 end
-function T = load_csv(out_dir, name)
-fp = fullfile(out_dir, name);
+function T = load_csv(name)
+fp = find_result(name);
 if exist(fp, 'file'), T = readtable(fp, 'TextType', 'string'); else, T = []; end
 end
-function T = load_csvs(out_dir, names)
+function T = load_csvs(names)
 T = [];
 for fn = names
-    Zt = load_csv(out_dir, char(fn));
+    Zt = load_csv(char(fn));
     if ~isempty(Zt)
         if isempty(T), T = Zt;
         else

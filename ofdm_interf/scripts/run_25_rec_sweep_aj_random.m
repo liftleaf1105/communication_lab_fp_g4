@@ -1,11 +1,11 @@
 %% run_25_rec_sweep_aj_random: REC category. The SAME clean hardware frames get Sweep / AJ / Random
 % added digitally. Same settings as run_23 (SIR -5:5:25, capture SNR kept, seed0 2300); only the
 % scenario set (bjpbj_scenarios(P, true)) and the output files differ.
-% Needs run_10 + run_11 PASS (results/rf_baseline.mat). No USRP is touched.
+% Needs run_10 + run_11 PASS (results/gates/rf_baseline.mat). No USRP is touched.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-B = load(fullfile(out_dir, 'rf_baseline.mat'));
+out_dir = exp_results_dir('sweep_aj_random_4qam');
+B = load(find_result('rf_baseline.mat'));
 M = 4;
 sirs = -5:5:25;
 files = B.baseline_files(contains(B.baseline_files, sprintf('_%dqam', M)));
@@ -32,7 +32,7 @@ eval_plot_sweep(T, 'sync_rate', 'REC', 'practical', 'REC, sync success (practica
 eval_plot_sweep(T, 'evm_pct', 'REC', 'genie_timing', 'REC, EVM (genie timing)');
 
 % SIM vs REC in the same axes (different line styles, separate categories)
-sf = fullfile(out_dir, 'sim_sweep_aj_random.mat');
+sf = find_result('sim_sweep_aj_random.mat');
 if exist(sf, 'file')
     Sm = load(sf, 'T');
     for md = ["practical", "genie_timing"]
@@ -47,3 +47,6 @@ if exist(sf, 'file')
         legend('Location', 'best'); title("SIM vs REC, FER, " + md, 'Interpreter', 'none');
     end
 end
+
+% Save every figure of this script so the PNGs can be rebuilt from the repository.
+eval_save_figs(exp_fig_dir('sweep_aj_random_4qam', 'rec'));

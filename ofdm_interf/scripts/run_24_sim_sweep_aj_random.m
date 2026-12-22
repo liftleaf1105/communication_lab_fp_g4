@@ -1,12 +1,12 @@
 %% run_24_sim_sweep_aj_random: SIM category. Clean / Sweep / AJ / Random vs SIR, with theory overlay.
 % Same settings as run_22 (4-QAM, SIR -5:5:25, 200 frames, seed0 2200, operating point from
-% results/rf_baseline.mat or SNR 30 dB / CFO 0); only the scenario set (bjpbj_scenarios(P, true))
+% results/gates/rf_baseline.mat or SNR 30 dB / CFO 0); only the scenario set (bjpbj_scenarios(P, true))
 % and the output files differ. Theory: AJ and Random have an exact ideal-CSI form (see theory_ext);
 % Sweep has none under the same assumptions and is drawn without theory.
-% Figures: as run_22, plus the six scenarios together (BJ / PBJ read from results/sim_bjpbj.csv).
+% Figures: as run_22, plus the six scenarios together (BJ / PBJ read from results/bjpbj_4qam/sim_bjpbj.csv).
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('sweep_aj_random_4qam');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 M = 4;
@@ -16,7 +16,7 @@ P = ofdm_config('M', M);
 S = bjpbj_scenarios(P, true);
 
 snr = 30; cfo = 0; op_src = 'default (no baseline yet)';
-bf = fullfile(out_dir, 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     Tb = B.T(B.T.pass & B.T.M == M, :);
@@ -82,7 +82,7 @@ title(sprintf('Per-tone BER, SIR %g dB, genie timing (dotted = pilots)', sir_pic
 
 % --- Fig 5: the six scenarios in the same axes (BJ / PBJ from the committed SIM results, same
 % settings and seeds; only the columns eval_plot_sweep needs are combined) ---
-bf6 = fullfile(out_dir, 'sim_bjpbj.csv');
+bf6 = find_result('sim_bjpbj.csv');
 if exist(bf6, 'file')
     c6 = {'category', 'intf_type', 'rx_mode', 'sir_db', 'n_bits', 'n_frames', 'ber', 'fer', 'sync_rate', 'evm_pct'};
     Tb6 = readtable(bf6, 'TextType', 'string');
@@ -94,6 +94,9 @@ if exist(bf6, 'file')
 end
 
 disp(T(T.rx_mode == "practical", {'label', 'intf_type', 'sir_db', 'sync_rate', 'ber', 'fer', 'evm_pct'}));
+
+% Save every figure of this script so the PNGs can be rebuilt from the repository.
+eval_save_figs(exp_fig_dir('sweep_aj_random_4qam', 'sim'));
 
 function th = theory_ext(P, scn, sirs, snr, loss)
 % Ideal-sync / ideal-CSI BER built from theory_bj_pbj (per-tone SJR = SIR * Nb / 52, Nb = 1 / share

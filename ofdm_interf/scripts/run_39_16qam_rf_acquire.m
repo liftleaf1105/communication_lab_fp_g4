@@ -5,11 +5,11 @@
 %   - Pulse      : nominal SIR [0  5 10 15] dB (seeds 1221000..1224000; frame-avg 10..25 dB)
 %   - Sweep      : nominal SIR [5 10 15 20] dB (seeds 1231000..1234000)
 %   - Controls   : ctrl_pre (1280000), ctrl_mid (1285000), ctrl_post (1290000)
-% All points have 0 dB DAC back-off. Shuffled with fixed seed 39. Saves to data/ota_16qam/.
+% All points have 0 dB DAC back-off. Shuffled with fixed seed 39. Saves to data/all_jammers_16qam/.
 % Defaults to dry_run = true (transmits nothing). Caller sets dry_run = false (and skip_prompt = true).
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = exp_data_dir('ota_16qam');
+data_dir = exp_data_dir('all_jammers_16qam');
 
 if ~exist('dry_run', 'var'), dry_run = true; end
 if ~exist('skip_prompt', 'var'), skip_prompt = false; end

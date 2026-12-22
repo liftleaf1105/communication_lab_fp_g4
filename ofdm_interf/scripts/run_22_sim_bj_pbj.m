@@ -1,10 +1,10 @@
 %% run_22_sim_bj_pbj: SIM category. Clean / BJ / PBJ-narrow / PBJ-half vs SIR, with theory overlay.
 % 4-QAM, same receiver as hardware. Operating point (SNR, CFO) is taken from the measured clean
-% baseline (results/rf_baseline.mat) when it exists, otherwise SNR 30 dB / CFO 0 (flagged).
+% baseline (results/gates/rf_baseline.mat) when it exists, otherwise SNR 30 dB / CFO 0 (flagged).
 % Figures: BER vs SIR (+theory), FER vs SIR, sync/trigger loss (practical vs genie), per-tone BER.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('bjpbj_4qam');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 M = 4;
@@ -14,7 +14,7 @@ P = ofdm_config('M', M);
 S = bjpbj_scenarios(P);
 
 snr = 30; cfo = 0; op_src = 'default (no baseline yet)';
-bf = fullfile(out_dir, 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     Tb = B.T(B.T.pass & B.T.M == M, :);

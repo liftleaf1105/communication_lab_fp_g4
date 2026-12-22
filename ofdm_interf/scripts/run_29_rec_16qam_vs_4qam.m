@@ -1,17 +1,17 @@
 %% run_29_rec_16qam_vs_4qam: Offline REC on 16-QAM clean hardware IQ vs existing 4-QAM REC (all 7 jammers).
 % Injects BJ, PBJ_narrow, PBJ_half, Sweep, AJ, Random, and Pulse digitally onto the passing 16-QAM
-% clean capture from results/rf_baseline.mat (no USRP touched), and compares directly against 4-QAM
-% REC (results/rec_bjpbj.csv + results/rec_sweep_aj_random.csv + results/rec_pulse.csv).
-% Outputs: results/rec_16qam.mat, results/rec_16qam.csv, results/figures_rec_16qam/*.png
+% clean capture from results/gates/rf_baseline.mat (no USRP touched), and compares directly against 4-QAM
+% REC (results/bjpbj_4qam/rec_bjpbj.csv + results/sweep_aj_random_4qam/rec_sweep_aj_random.csv + results/pulse_4qam/rec_pulse.csv).
+% Outputs: results/all_jammers_16qam/rec_16qam.{mat,csv}, results/all_jammers_16qam/figures/rec/*.png
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_rec_16qam');
+out_dir = exp_results_dir('all_jammers_16qam');
+fig_dir = exp_fig_dir('all_jammers_16qam', 'rec');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
 
-B = load(fullfile(out_dir, 'rf_baseline.mat'));
+B = load(find_result('rf_baseline.mat'));
 M = 16;
 sirs = -5:5:25;
 files = B.baseline_files(contains(B.baseline_files, sprintf('_%dqam', M)));
@@ -33,7 +33,7 @@ save(fullfile(out_dir, 'rec_16qam.mat'), 'T', 'res', 'S', 'sirs', 'info', '-v7.3
 writetable(T, fullfile(out_dir, 'rec_16qam.csv'));
 
 % Load 4-QAM REC tables for side-by-side comparison (all 7 jammers)
-T4 = load_csvs(out_dir, ["rec_bjpbj.csv", "rec_sweep_aj_random.csv", "rec_pulse.csv"]);
+T4 = load_csvs(["rec_bjpbj.csv", "rec_sweep_aj_random.csv", "rec_pulse.csv"]);
 sc_list = ["BJ", "PBJ_narrow", "PBJ_half", "Sweep", "AJ", "Random", "Pulse"];
 cols = lines(numel(sc_list));
 
@@ -153,10 +153,10 @@ end
 V = sortrows(T(T.intf_type == sc & T.rx_mode == md & isfinite(T.sir_db), :), 'sir_db');
 end
 
-function T = load_csvs(out_dir, names)
+function T = load_csvs(names)
 T = [];
 for fn = names
-    fp = fullfile(out_dir, fn);
+    fp = find_result(fn);
     if exist(fp, 'file')
         Zt = readtable(fp, 'TextType', 'string');
         if isempty(T)

@@ -3,7 +3,7 @@
 % radio can stream a few blocks (receive only). Run this first in every lab session.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('gates');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 chk = struct('item', {}, 'ok', {}, 'detail', {});
 

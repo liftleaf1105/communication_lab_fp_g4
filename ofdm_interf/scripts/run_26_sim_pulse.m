@@ -1,11 +1,11 @@
 %% run_26_sim_pulse: SIM category. Clean / Pulse vs in-burst SIR, with ideal-CSI theory overlay.
 % Mirrors run_24_sim_sweep_aj_random (4-QAM, 200 frames, seed0 2200, operating point from
-% results/rf_baseline.mat or SNR 30 dB / CFO 0), using pulse_scenarios(P) over SIR -10:5:25 dB.
-% Outputs: results/sim_pulse.mat, results/sim_pulse.csv, results/figures_pulse/*.png.
+% results/gates/rf_baseline.mat or SNR 30 dB / CFO 0), using pulse_scenarios(P) over SIR -10:5:25 dB.
+% Outputs: results/pulse_4qam/sim_pulse.{mat,csv}, results/pulse_4qam/figures/sim/*.png.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_pulse');
+out_dir = exp_results_dir('pulse_4qam');
+fig_dir = exp_fig_dir('pulse_4qam', 'sim');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
@@ -17,7 +17,7 @@ P = ofdm_config('M', M);
 S = pulse_scenarios(P);
 
 snr = 30; cfo = 0; op_src = 'default (no baseline yet)';
-bf = fullfile(out_dir, 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     Tb = B.T(B.T.pass & B.T.M == M, :);
@@ -83,7 +83,7 @@ title(sprintf('SIM Pulse per-tone BER, in-burst SIR %g dB, genie timing', sir_pi
 c_all = {'category', 'intf_type', 'rx_mode', 'sir_db', 'n_bits', 'n_frames', 'ber', 'fer', 'sync_rate', 'evm_pct'};
 Tall = T(:, c_all);
 for fn = ["sim_bjpbj.csv", "sim_sweep_aj_random.csv"]
-    fp = fullfile(out_dir, fn);
+    fp = find_result(fn);
     if exist(fp, 'file')
         Tx = readtable(fp, 'TextType', 'string');
         Tall = [Tx(:, c_all); Tall]; %#ok<AGROW>

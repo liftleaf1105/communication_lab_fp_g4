@@ -4,12 +4,12 @@
 %   - Applies run_34 drift rule on the 3 clean controls (MER spread <= 1 dB, each FER <= 0.01)
 %   - Estimates received-SIR offset against REC (rec_pulse.mat, rec_bjpbj.mat)
 %   - Verifies offline bit-exact replay + frame ledger and exports SHA-256 checksums
-%   - Produces the 3 figure sets specified in PLAN_PULSE.md Sec. 4 into results/figures_rf_pulse/
+%   - Produces the 3 figure sets specified in PLAN_PULSE.md Sec. 4 into results/pulse_4qam/figures/rf/
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
 data_dir = exp_data_dir('pulse_4qam');
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_rf_pulse');
+out_dir = exp_results_dir('pulse_4qam');
+fig_dir = exp_fig_dir('pulse_4qam', 'rf');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
@@ -82,8 +82,8 @@ rec_cells = cell(1, 2);
 rec_fns = ["rec_pulse.mat", "rec_bjpbj.mat"];
 for fi = 1:numel(rec_fns)
     fn = rec_fns(fi);
-    if exist(fullfile(out_dir, fn), 'file')
-        Z = load(fullfile(out_dir, fn), 'res');
+    if exist(find_result(fn), 'file')
+        Z = load(find_result(fn), 'res');
         nz = numel(Z.res);
         rc_tmp = repmat(struct('intf_type', "", 'sir_db', NaN, 'rx_mode', "", 'A', struct()), 1, nz);
         for zi = 1:nz
@@ -140,8 +140,8 @@ save(fullfile(out_dir, 'rf_pulse.mat'), 'T', 'res', 'O', 'Tchk', '-v7.3');
 writetable(T, fullfile(out_dir, 'rf_pulse.csv'));
 
 % Load SIM and REC tables (Pulse + BJ)
-Sm = load_T(out_dir, ["sim_pulse.mat", "sim_bjpbj.mat"], ["sim_pulse.csv", "sim_bjpbj.csv"]);
-Rm = load_T(out_dir, ["rec_pulse.mat", "rec_bjpbj.mat"], ["rec_pulse.csv", "rec_bjpbj.csv"]);
+Sm = load_T(["sim_pulse.mat", "sim_bjpbj.mat"], ["sim_pulse.csv", "sim_bjpbj.csv"]);
+Rm = load_T(["rec_pulse.mat", "rec_bjpbj.mat"], ["rec_pulse.csv", "rec_bjpbj.csv"]);
 
 % --- Figure Set 1: SIM, REC, RF BER / FER / sync vs nominal in-burst SIR ---
 Vp_rf = sortrows(T(T.intf_type == "Pulse" & T.rx_mode == "practical" & isfinite(T.sir_db), :), 'sir_db');
@@ -226,8 +226,8 @@ end
 Vbj_sim_g = sub_T(Sm, "BJ", "genie_timing");
 Vbj_rec_g = sub_T(Rm, "BJ", "genie_timing");
 Vbj_rf_anchor = sortrows(T(T.intf_type == "BJ" & T.rx_mode == "practical" & isfinite(T.sir_db), :), 'sir_db');
-T_rf_ext = load_T(out_dir, "rf_sweep_aj_random.mat", "rf_sweep_aj_random.csv");
-T_rf_bj = load_T(out_dir, "rf_bjpbj.mat", "rf_bjpbj.csv");
+T_rf_ext = load_T("rf_sweep_aj_random.mat", "rf_sweep_aj_random.csv");
+T_rf_bj = load_T("rf_bjpbj.mat", "rf_bjpbj.csv");
 Vbj_rf_full = sub_T(T_rf_bj, "BJ", "practical");
 Vbj_rf_ext = sub_T(T_rf_ext, "BJ", "practical");
 
@@ -307,11 +307,11 @@ end
 V = sortrows(T(T.intf_type == sc & T.rx_mode == md & isfinite(T.sir_db), :), 'sir_db');
 end
 
-function T = load_T(out_dir, mat_names, csv_names)
+function T = load_T(mat_names, csv_names)
 T = [];
 for idx = 1:numel(mat_names)
-    fmat = fullfile(out_dir, mat_names(idx));
-    fcsv = fullfile(out_dir, csv_names(idx));
+    fmat = find_result(mat_names(idx));
+    fcsv = find_result(csv_names(idx));
     Zt = [];
     if exist(fmat, 'file')
         Z = load(fmat, 'T');

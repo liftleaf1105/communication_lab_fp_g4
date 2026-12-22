@@ -3,11 +3,11 @@
 %   N = 128, N_cp = 16, (n, k) = (4, 2) with BPSK (Table I), L = 10 equal-power Rayleigh taps.
 %   Spectral efficiency: eta = m / (N + N_cp) = 128 / 144 = 0.8889 bps/Hz for BOTH OFDM-IM and
 %   Classical BPSK OFDM (1.0 bit/subcarrier, equal Eb and equal average TX power).
-% Outputs: results/sim_ofdm_im_kaplan.csv, results/sim_ofdm_im_kaplan.mat, results/figures_ofdm_im/Kaplan_*.png
+% Outputs: results/ofdm_im/sim_ofdm_im_kaplan.{csv,mat}, results/ofdm_im/figures/sim/Kaplan_*.png
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_ofdm_im');
+out_dir = exp_results_dir('ofdm_im');
+fig_dir = exp_fig_dir('ofdm_im', 'sim');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;

@@ -1,9 +1,9 @@
 %% run_23_rec_bj_pbj: REC category. The SAME clean hardware frames get BJ / PBJ added digitally.
-% Needs run_10 + run_11 PASS (results/rf_baseline.mat). No USRP is touched.
+% Needs run_10 + run_11 PASS (results/gates/rf_baseline.mat). No USRP is touched.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-B = load(fullfile(out_dir, 'rf_baseline.mat'));
+out_dir = exp_results_dir('bjpbj_4qam');
+B = load(find_result('rf_baseline.mat'));
 M = 4;
 sirs = -5:5:25;
 files = B.baseline_files(contains(B.baseline_files, sprintf('_%dqam', M)));
@@ -30,7 +30,7 @@ eval_plot_sweep(T, 'sync_rate', 'REC', 'practical', 'REC, sync success (practica
 eval_plot_sweep(T, 'evm_pct', 'REC', 'genie_timing', 'REC, EVM (genie timing)');
 
 % SIM vs REC in the same axes (different line styles, separate categories)
-sf = fullfile(out_dir, 'sim_bjpbj.mat');
+sf = find_result('sim_bjpbj.mat');
 if exist(sf, 'file')
     Sm = load(sf, 'T');
     for md = ["practical", "genie_timing"]

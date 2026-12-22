@@ -1,7 +1,7 @@
 %% run_42_plot_jammer_waveforms: Visualize pure jamming waveforms in Time, Frequency (PSD), and STFT.
 % Generates all 7 project jammers + Pilot_only directly via intf_generate.m (no OFDM mixed in, so
 % the exact time-domain envelope, frequency-domain spectrum, and time-frequency structure are clear).
-% Outputs into results/figures_jammer_waveforms/:
+% Outputs into results/report/figures/jammer_waveforms/:
 %   01_All_Jammers_Time_Domain.png           : 2x4 time-domain envelopes |z(t)|
 %   02_All_Jammers_Freq_Domain_PSD.png       : 2x4 Welch PSDs with OFDM band & 4 pilot markers
 %   03_All_Jammers_Spectrogram_STFT.png      : 2x4 time-frequency spectrograms
@@ -9,7 +9,7 @@
 %   05_Summary_3Col_PBJhalf_AJ_Random_Pilot.png  : Slide-ready 4x3 (Time | PSD | STFT)
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-fig_dir = fullfile(root, 'results', 'figures_jammer_waveforms');
+fig_dir = exp_fig_dir('report', 'jammer_waveforms');
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
 

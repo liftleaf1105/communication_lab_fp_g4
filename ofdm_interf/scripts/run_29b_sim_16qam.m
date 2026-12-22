@@ -1,15 +1,15 @@
 %% run_29b_sim_16qam: SIM category. 16-QAM across ALL 7 jamming scenarios (no USRP required).
 % Scenarios: BJ, PBJ_narrow, PBJ_half, Sweep, AJ, Random, Pulse (10% duty, 1 ms).
-% Operating point (SNR, CFO) is loaded from results/rf_baseline.mat (M == 16) when available,
+% Operating point (SNR, CFO) is loaded from results/gates/rf_baseline.mat (M == 16) when available,
 % otherwise defaults to SNR 30 dB / CFO 0 Hz.
 % Optional caller overrides before running:
 %   n_frames = 200;   % default 100 (~3-4 min for all 7 jammers x 7 SIRs)
 %   sirs = -5:5:25;   % default -5:5:25 dB
-% Outputs: results/sim_16qam.{mat,csv} and results/figures_sim_16qam/*.png
+% Outputs: results/all_jammers_16qam/sim_16qam.{mat,csv} and results/all_jammers_16qam/figures/sim/*.png
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_sim_16qam');
+out_dir = exp_results_dir('all_jammers_16qam');
+fig_dir = exp_fig_dir('all_jammers_16qam', 'sim');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
@@ -21,7 +21,7 @@ P = ofdm_config('M', M);
 S = [bjpbj_scenarios(P, false), bjpbj_scenarios(P, true), pulse_scenarios(P)];
 
 snr = 30; cfo = 0; op_src = 'default (no 16-QAM baseline yet)';
-bf = fullfile(out_dir, 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     Tb = B.T(B.T.pass & B.T.M == M, :);
@@ -109,7 +109,7 @@ legend('Location', 'southwest');
 title('16-QAM SIM: Pulse vs BJ at Equal Frame-Average SIR');
 
 % --- Fig 6: 16-QAM SIM vs 4-QAM SIM (key scenarios, genie timing) ---
-T4 = load_4qam_sim(out_dir);
+T4 = load_4qam_sim();
 if ~isempty(T4)
     key_sc = ["BJ", "PBJ_narrow", "Sweep", "Pulse"];
     ck = lines(numel(key_sc));
@@ -140,11 +140,11 @@ end
 function y = floor_ber(V)
 y = V.ber; z = y == 0; y(z) = 0.5 ./ max(V.n_bits(z), 1);
 end
-function T4 = load_4qam_sim(out_dir)
+function T4 = load_4qam_sim()
 T4 = [];
 cols = {'intf_type', 'rx_mode', 'sir_db', 'n_bits', 'ber'};
 for fn = ["sim_bjpbj.csv", "sim_sweep_aj_random.csv", "sim_pulse.csv"]
-    fp = fullfile(out_dir, char(fn));
+    fp = find_result(char(fn));
     if exist(fp, 'file')
         Zt = readtable(fp, 'TextType', 'string');
         if isempty(T4), T4 = Zt(:, cols); else, T4 = [T4; Zt(:, cols)]; end %#ok<AGROW>

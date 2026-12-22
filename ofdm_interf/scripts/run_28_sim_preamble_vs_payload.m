@@ -3,11 +3,11 @@
 %   Part B (Pilot-targeting): PBJ_data_only (7 data, 0 pilots) vs PBJ_pilot_hit (6 data + pilot +7)
 %                             vs Pilot_only (0 data, all 4 pilots [-21, -7, +7, +21])
 % Uses existing intf_generate.m (I.active and 'arbitrary') without modifying any core files.
-% Outputs: results/sim_preamble_pilot.mat, results/sim_preamble_pilot.csv, results/figures_preamble_pilot/*.png
+% Outputs: results/preamble_pilot_4qam/sim_preamble_pilot.{mat,csv}, results/preamble_pilot_4qam/figures/sim/*.png
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
-fig_dir = fullfile(out_dir, 'figures_preamble_pilot');
+out_dir = exp_results_dir('preamble_pilot_4qam');
+fig_dir = exp_fig_dir('preamble_pilot_4qam', 'sim');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 close all;
@@ -19,7 +19,7 @@ P = ofdm_config('M', M);
 df = P.fs / P.N_fft;
 
 snr = 30; cfo = 0; op_src = 'default';
-bf = fullfile(out_dir, 'rf_baseline.mat');
+bf = find_result('rf_baseline.mat');
 if exist(bf, 'file')
     B = load(bf);
     Tb = B.T(B.T.pass & B.T.M == M, :);

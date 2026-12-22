@@ -1,24 +1,21 @@
-function run_39_16qam_one(type_name, resume, dry_run)
+function run_39_16qam_one(type_name, resume, dry_run, skip_prompt)
 % RUN_39_16QAM_ONE: Capture ONE 16-QAM jamming type on USRP-2901 dual-TX -> USRP-2920 RX (~3 min).
 % Lets you run the 7 jamming types independently during clean 905 MHz windows, then evaluate all
 % captured types together with `run_39b_16qam_rf_eval`.
 %
-% Usage:
-%   run_39_16qam_one('BJ')          % ctrl_pre + BJ [5 10 15 20] dB + ctrl_post (~3 min)
-%   run_39_16qam_one('PBJ_narrow')  % PBJ_narrow [5 10 15 20] dB
-%   run_39_16qam_one('PBJ_half')    % PBJ_half   [5 10 15 20] dB
-%   run_39_16qam_one('Sweep')       % Sweep      [5 10 15 20] dB
-%   run_39_16qam_one('AJ')          % AJ         [5 10 15 20] dB
-%   run_39_16qam_one('Random')      % Random     [5 10 15 20] dB
-%   run_39_16qam_one('Pulse')       % Pulse      [0  5 10 15] dB
-%   run_39_16qam_one('BJ', true)    % resume = true (skip already-captured files for this type)
-%   run_39_16qam_one('BJ', false, true)  % dry_run = true (print plan only, transmit nothing)
+% Usage (dry_run defaults to true: a call only prints the plan and transmits nothing):
+%   run_39_16qam_one('BJ')                      % print the plan: ctrl_pre + BJ [5 10 15 20] dB + ctrl_post
+%   run_39_16qam_one('BJ', false, false)        % transmit (~3 min); type YES before each jammed session
+%   run_39_16qam_one('BJ', false, false, true)  % transmit without the per-session prompt (approved batch)
+%   run_39_16qam_one('BJ', true, false)         % resume = true: skip files already captured for this type
+% Types: 'BJ' | 'PBJ_narrow' | 'PBJ_half' | 'Sweep' | 'AJ' | 'Random' (5 10 15 20 dB) | 'Pulse' (0 5 10 15 dB)
 if nargin < 2 || isempty(resume),  resume = false; end
-if nargin < 3 || isempty(dry_run), dry_run = false; end
+if nargin < 3 || isempty(dry_run), dry_run = true; end        % default: print the plan only, transmit nothing
+if nargin < 4 || isempty(skip_prompt), skip_prompt = false; end   % default: type YES before each jammed session
 
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = exp_data_dir('ota_16qam');
+data_dir = exp_data_dir('all_jammers_16qam');
 
 M = 16;
 n_frames = 100;
@@ -95,7 +92,7 @@ for i = 1:numel(L)
     I.sir_db = L(i).sir;
     c = cond;
     c.intf_type = char(L(i).name);
-    c.skip_prompt = true;
+    c.skip_prompt = skip_prompt;
     lbl = sprintf('dualtx_%s_sir%+g_%dqam', L(i).name, L(i).sir, M);
     fprintf('=== [%s] %d/%d: %s (%s, %.0f s elapsed)\n', sc_name, i, numel(L), lbl, char(datetime('now')), toc(t0));
     rows = checked_session(lbl, c, I, L(i).seed0, n_frames, M, hw, data_dir, pk_ref, resume);
