@@ -118,6 +118,16 @@ sc_list = ["BJ", "PBJ_narrow", "Sweep", "Pulse"];
 cols = lines(numel(sc_list));
 Trec16 = load_csv(out_dir, 'rec_16qam.csv');
 T4_rf = load_csvs(out_dir, ["rf_bjpbj.csv", "rf_sweep_aj_random.csv", "rf_pulse.csv"]);
+Trerun = load_csv(out_dir, 'rf_pbj_narrow_rerun_20261212.csv');
+if ~isempty(T4_rf) && ~isempty(Trerun)
+    Trerun_j = Trerun(Trerun.intf_type == "PBJ_narrow" & isfinite(Trerun.sir_db), :);
+    for k = 1:height(Trerun_j)
+        drop = T4_rf.intf_type == "PBJ_narrow" & T4_rf.sir_db == Trerun_j.sir_db(k) & T4_rf.rx_mode == Trerun_j.rx_mode(k);
+        T4_rf(drop, :) = [];
+    end
+    cols4 = intersect(T4_rf.Properties.VariableNames, Trerun_j.Properties.VariableNames, 'stable');
+    T4_rf = [T4_rf(:, cols4); Trerun_j(:, cols4)];
+end
 
 % --- Fig 1: 16-QAM RF BER vs nominal SIR ---
 figure('Name', '01_RF_16QAM_BER_vs_nominal_SIR'); hold on;
