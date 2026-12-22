@@ -1,75 +1,71 @@
-# OFDM-IM 抗干擾實作與模擬說明（Branch: `OFDM-IM`）
+# OFDM-IM 抗干擾實作、子載波交錯與 USRP OTA 實測說明（Branch: `repo-reorg`）
 
-> 本分支由 `sweep-aj-random-jammers`（`b25d5d2`）分出，基於 **Ahmet Kaplan et al., "OFDM-IM Performance Evaluation Under Jamming Attack" (IEEE ITNAC 2020)** 實作完整的 **OFDM with Index Modulation (OFDM-IM)** 收發機與公平模擬平台（目前皆為純離線模擬，尚未進行 USRP 發射）。
+> 基於 **Ahmet Kaplan et al., "OFDM-IM Performance Evaluation Under Jamming Attack" (IEEE ITNAC 2020)** 實作完整的 **OFDM with Index Modulation (OFDM-IM)** 收發機、步長-12 子載波交錯（Subcarrier Interleaving）、封閉式 ABEP 理論上界，以及與 Lab 5 傳統 4-QAM OFDM **同速率（`9,600 bits/frame`）、同平均功率**之公平模擬與 **905 MHz USRP Dual-TX OTA 實機對決（42 sessions）**。
 
 ---
 
-## 1. 目前已完成項目
+## 1. 已完成項目總覽
 
-### A. 核心模組（`ofdm_interf/im/`，全部 `mlint` 0 issue，不改動既有核心程式）
+### A. 核心模組（`ofdm_interf/im/`，不改動既有 `rx/` 與 `acq/` 核心）
 | 檔案 | 功能說明 |
 |---|---|
-| `ofdm_interf/im/im_config.m` | 建立 OFDM-IM subblock 查表（含論文 Table I）、Gray 星座映射、$\sqrt{n/k}$ 等功率正規化，以及所有 $2^p$ 個候選向量與位元表。內建 `im_4_3_4qam`、`im_4_2_8psk`、`im_4_2_bpsk` 三種預設。 |
-| `ofdm_interf/im/im_modulate.m` | 將輸入位元流編碼並映射至頻域主動子載波（非主動子載波填 0）。 |
-| `ofdm_interf/im/im_demod_ml.m` | 實作論文 **Eq. (3) Joint ML 偵測器**（完全向量化計算 $\arg\min \|\mathbf{y}_\beta - \mathbf{X}_\beta \mathbf{h}_\beta\|^2$，同時解出主動索引與星座符元）。 |
-| `ofdm_interf/im/im_build_frame.m` | 產生完全相容 Lab 5 架構（64-FFT、CP=16、48 data + 4 pilots、STS+LTS 前導碼、100 symbols）的時域 OFDM-IM frame，可直接接 `ch_apply`、`intf_generate` 與未來 USRP 發射。 |
+| `ofdm_interf/im/im_config.m` | 建立 OFDM-IM subblock 查表（含論文 Table I）、Gray 星座映射、$\sqrt{n/k}$ 等功率正規化、`'Interleave'` 交錯開關，以及所有 $2^p$ 個候選向量與位元表。內建 `im_4_3_4qam`、`im_4_2_8psk`、`im_4_2_bpsk`。 |
+| `ofdm_interf/im/im_perm.m` | **步長-12 子載波交錯器**：將第 $b$ 個 subblock 映射至跨頻帶子載波 $[b, b+12, b+24, b+36]$，確保任何 $\le 12$ 載波之連續窄頻干擾（如 7-tone `PBJ_narrow`）在每個 subblock 最多僅擊中 1 根載波。 |
+| `ofdm_interf/im/im_modulate.m` | 將輸入位元流編碼並映射至頻域主動子載波（支援連續分組與步長-12 交錯分組）。 |
+| `ofdm_interf/im/im_demod_ml.m` | 實作論文 **Eq. (3) Joint ML 偵測器**（完全向量化計算 $\arg\min \|\mathbf{y}_\beta - \mathbf{X}_\beta \mathbf{h}_\beta\|^2$，同時解出主動索引與星座符元，支援反交錯）。 |
+| `ofdm_interf/im/im_build_frame.m` | 產生完全相容 Lab 5 架構（64-FFT、CP=16、48 data + 4 pilots、STS+LTS 前導碼、100 symbols）的時域 OFDM-IM frame，直接相容 `ch_apply`、`intf_generate` 與 `acq_txinject` USRP 發射。 |
 | `ofdm_interf/im/im_rx_frame.m` | 共用 Lab 5 接收前端（DC 消除、STS/LTS 粗細 CFO、LS 通道估計、Pilot 相位追蹤）並串接 Joint ML 偵測器。 |
-| `ofdm_interf/im/theory_im_abep.m` | 實作論文 **Section III Eqs. (7)–(12)** 的封閉式 ABEP 理論上界（支援 BJ / PBJ / AJ 與 $L$-tap Rayleigh 衰落）。 |
-
-### B. 兩套模擬實驗與公平性驗證
-1. **論文重現（`ofdm_interf/scripts/run_50_sim_ofdm_im_kaplan.m`）**
-   - 依論文參數 $N=128, N_{CP}=16, (n,k)=(4,2)$ BPSK、$L=10$ Rayleigh 衰落，在相同頻譜效率 $\eta = 0.8889\text{ bps/Hz}$ 與相同 $E_b$ 下對比 Classical BPSK OFDM。
-   - **重現結果**（`results/sim_ofdm_im_kaplan.csv`、`results/figures_ofdm_im/Kaplan_01–03_*.png`）：
-     - `SNR = 30 dB` 下 **BJ ($\rho=1$) 門檻 SJR ≈ `17 dB`**、**PBJ ($\rho=0.5$) 門檻 SJR ≈ `19.5 dB`**，與論文 Fig. 3 完全吻合；高於門檻後 OFDM-IM BER 明顯勝過傳統 OFDM。
-     - `AJ (S2)` 與 `PBJ (ρ=0.5)` 曲線一致，且 `theory_im_abep` 上界在高 SNR/SJR 緊密貼合模擬曲線。
-
-2. **與 Lab 5 4-QAM OFDM 公平對決（`ofdm_interf/scripts/run_51_sim_ofdm_im_vs_lab5.m`）**
-   - **公平性自動自測（已全數 PASS）**：
-
-     | 系統 | `(n, k)` 與調變 | 每 subblock 位元數 | **每 Frame 速率** | **功率正規化** | 實測 $E[\|X\|^2]/\text{subc}$ | 無雜訊 Loopback |
-     |---|---|---|---|---|---:|---|
-     | **Classical 4-QAM OFDM** | `48/48` 全主動、4-QAM | `4×2 = 8 bits` | **`9,600 bits`** (`2.0 bps/subc`) | `1.0` | `1.0000` | `0 err` |
-     | **OFDM-IM `(4,3,4-QAM)`** | `n=4, k=3`、4-QAM | `2 index + 6 QAM = 8 bits` | **`9,600 bits`** (`2.0 bps/subc`) | $\sqrt{4/3}$ (+1.25 dB) | `1.0000` | `0 err` |
-     | **OFDM-IM `(4,2,8-PSK)`** | `n=4, k=2` (Table I)、8-PSK | `2 index + 6 PSK = 8 bits` | **`9,600 bits`** (`2.0 bps/subc`) | $\sqrt{2}$ (+3.01 dB) | `1.0000` | `0 err` |
-
-   - **核心發現**（`results/sim_ofdm_im_vs_lab5.csv`、`results/figures_ofdm_im/Lab5_01–04_*.png`）：
-     - **`OFDM-IM (4,3,4-QAM)` 在高 SIR 下穩定勝過 Classical 4-QAM OFDM**：於 Lab 5 AWGN 通道下，`BJ @ 10 dB`（`1.9e-3` vs `3.4e-3`）、`PBJ_narrow @ 20 dB`（`5.0e-5` vs `1.3e-4`，低 2.6 倍）、`Pulse @ 10 dB`（`1.8e-5` vs `3.9e-5`，低 >2 倍）；於 6-tap Rayleigh 衰落通道下，`Clean`、`BJ`、`PBJ_half`、`Random`、`Pulse` 於 `SIR ≥ 20 dB` 皆優於傳統 OFDM。
-     - **`(4,3,4-QAM)` 優於 `(4,2,8-PSK)`**：維持相同 `2.0 bps/subc` 時，`(4,2,8-PSK)` 升階成 8-PSK 的星座距離損失大於 $\sqrt{2}$ 功率紅利；而 `(4,3,4-QAM)` 保留 4-QAM、無浪費索引組合（$C(4,3)=4=2^2$）且每個主動子載波多 +1.25 dB 功率，是後續上 USRP 實測的最佳候選設定。
-
-### C. 干擾波形視覺化腳本與圖表修正
-- **新增純干擾波形繪圖腳本（`ofdm_interf/scripts/run_42_plot_jammer_waveforms.m`）**：直接呼叫專案唯一干擾產生器 `intf_generate.m`，在不混入 OFDM 訊號下繪製全部 7 種主干擾 + `Pilot_only` 的**時域包絡 `|z(t)|`**、**頻域 Welch PSD（標示 OFDM 頻帶與 4 根 Pilot 位置）**與**時頻瀑布圖（STFT）**，輸出 5 張報告／簡報用圖至 `ofdm_interf/results/figures_jammer_waveforms/`：
-  - `01_All_Jammers_Time_Domain.png`：8 種干擾時域包絡 2×4 總覽。
-  - `02_All_Jammers_Freq_Domain_PSD.png`：8 種干擾頻域 PSD 2×4 總覽（可一眼看出 `PBJ_narrow` 避開 Pilot、`AJ` 兩階 3 dB 階梯、`Random` 的 DC notch 與 `Pilot_only` 四根尖峰）。
-  - `03_All_Jammers_Spectrogram_STFT.png`：8 種干擾時頻瀑布圖 2×4 總覽。
-  - `04_Summary_3Col_BJ_PBJnarrow_Sweep_Pulse.png`：簡報三欄並排圖（時域｜頻域｜時頻）— `BJ`、`PBJ_narrow`、`Sweep`、`Pulse`。
-  - `05_Summary_3Col_PBJhalf_AJ_Random_Pilot.png`：簡報三欄並排圖（時域｜頻域｜時頻）— `PBJ_half`、`AJ`、`Random`、`Pilot_only`。
-- **修正 16-QAM vs 4-QAM 對照圖**：更新 `ofdm_interf/scripts/run_39b_16qam_rf_eval.m` 與 `results/figures_rf_16qam/04_RF_16QAM_vs_4QAM_BER_nominal.png`，將 4-QAM `PBJ_narrow` 的 20 / 25 dB 對照點改由乾淨重測檔 `rf_pbj_narrow_rerun_20261212.csv` 取代，消除原本受外部干擾造成的上翹點。
+| `ofdm_interf/im/theory_im_abep.m` | 實作論文 **Section III Eqs. (7)–(12)** 封閉式 ABEP 理論上界（支援 BJ / PBJ / AJ 與 $L$-tap Rayleigh 衰落）。 |
 
 ---
 
-## 2. 執行方式（MATLAB，不需 USRP）
+### B. 模擬實驗與公平性驗證（`ofdm_interf/results/ofdm_im/`）
+
+1. **論文重現（`run_50_sim_ofdm_im_kaplan.m`）**
+   - 依論文參數 $N=128, N_{\text{CP}}=16, (n,k)=(4,2)$ BPSK、$L=10$ Rayleigh 衰落，重現 `SNR = 30 dB` 下 **BJ ($\rho=1$) 門檻 SJR ≈ `17 dB`**、**PBJ ($\rho=0.5$) 門檻 SJR ≈ `19.5 dB`**，與論文 Fig. 3 及 `theory_im_abep` 上界完全吻合（`results/ofdm_im/sim_ofdm_im_kaplan.csv`、`figures/sim/Kaplan_01–03_*.png`）。
+
+2. **與 Lab 5 4-QAM OFDM 公平對決 & 步長-12 子載波交錯（`run_51`、`run_52`、`run_45`）**
+   - **嚴格公平性（自動自測全數 PASS）**：
+     - **速率完全相等**：`OFDM-IM (4,3,4-QAM)` 每 subblock 傳 `2 index + 6 QAM = 8 bits` $\implies$ **`9,600 bits/frame` (`2.0 bps/subc`)**，與 Classical 4-QAM 一模一樣。
+     - **平均功率完全相等**：主動載波乘上 $\sqrt{4/3}$ (+1.25 dB)，每載波平均能量 $E[\|X\|^2] = 1.0000$。
+   - **子載波交錯關鍵突破**（`results/ofdm_im/sim_ofdm_im_interleave.csv`、`figures/sim/IL_01–03_*.png`、`results/report/figures/visuals/12_Visual_Interleaving_Classical_vs_OFDMIM.png`）：
+     - 無編碼傳統 4-QAM 加交錯對平均 BER 改變為 **0%**（逐載波獨立解調具排列不變性）；
+     - `OFDM-IM (4,3,4-QAM)` 加入步長-12 交錯後，在 `PBJ_narrow +15 dB` 下 BER 由連續分組 `7.58e-3` 降至 **`3.20e-3`（改善 2.37 倍）**，`+20 dB` 下更降至 `1.56e-5`（較傳統 4-QAM `1.04e-4` **低 6.67 倍**）。
+
+---
+
+### C. 905 MHz USRP Dual-TX OTA 實機對決（`run_53`、`run_54`，42 Sessions）
+
+- **實驗設計**：於 `tx_gain = 30, rx_gain = 20, fc = 905 MHz` 雙天線架構下，對每個測試條件以**同場背靠背（Back-to-Back Pair）**連續發射並擷取 `Classical 4-QAM` 與 `Interleaved OFDM-IM (4,3,4-QAM)` 各 100 frames，涵蓋 `Clean`、`BJ (0:5:25 dB)`、`PBJ_narrow (0:5:25 dB)`、`Pulse (-10:5:25 dB)` 共 **21 組配對 = 42 sessions**（結果見 `results/ofdm_im/rf_ofdm_im_vs_lab5.csv` 與 `figures/rf/OTA_01–02_*.png`）。
+- **實機關鍵數據**：
+  - **`Clean`**：兩者皆 `100% sync`、`BER = 0`、`FER = 0`。
+  - **`BJ @ Nominal +10 dB`**：`OFDM-IM` `BER = 8.96e-5` vs 傳統 `2.16e-4`（**BER 降低 2.41 倍**），**`FER` 由 `81%` 降至 `41%`（砍半）**；`15–25 dB` 兩者皆 `0` 錯誤。
+  - **`PBJ_narrow @ Nominal +15 dB`**：`OFDM-IM` `BER = 5.17e-4` (`FER 94%`) vs 傳統 `1.37e-3` (`FER 100%`)（**BER 降低 2.66 倍**）；`20–25 dB` 兩者皆 `0` 錯誤。
+  - **`Pulse @ Nominal +5 dB`**：`OFDM-IM` **`BER = 6.25e-6`、`FER = 3%`** vs 傳統 `BER = 7.97e-4`、`FER = 100%`（**BER 暴降 127.5 倍，97% 封包零誤碼**）；`10–25 dB` 兩者皆 `0` 錯誤。
+  - **低 SIR 門檻印證**：於極低 SIR（`Pulse -10..0 dB`、`PBJ_narrow +5 dB`）下，`OFDM-IM` 因索引位元誤判擴散使 BER 約為傳統 4-QAM 的 `1.3–1.4×`，跨過門檻後立即反超——實機印證 Kaplan 論文的 SJR 門檻特性。
+
+---
+
+## 2. 執行方式（MATLAB）
 
 ```matlab
 cd ofdm_interf
 startup
-run_42_plot_jammer_waveforms  % 繪製 8 種純干擾波形（時域包絡 |z(t)|、頻域 PSD、時頻 STFT）
-run_50_sim_ofdm_im_kaplan     % 重現 Kaplan ITNAC 2020 Figs. 2, 3, 6 + ABEP 理論上界
-run_51_sim_ofdm_im_vs_lab5    % 同速率/同功率下 OFDM-IM vs Lab 5 4-QAM OFDM（7 種干擾 × 2 種通道）
+% 純離線模擬與視覺化（不需 USRP）
+run_50_sim_ofdm_im_kaplan        % 重現 Kaplan ITNAC 2020 + ABEP 理論線
+run_51_sim_ofdm_im_vs_lab5       % 同速率/同功率 OFDM-IM vs Lab 5 4-QAM（連續分組）
+run_52_sim_ofdm_im_interleave    % 步長-12 子載波交錯 OFDM-IM 模擬（7 種干擾 × 2 通道）
+run_45_report_visuals_ext        % 產出 OFDM-IM 原理圖、影像還原對照與 4-Way Interleaving 圖
+
+% 實機擷取與離線評估（data/ofdm_im_4qam/ -> results/ofdm_im/）
+% run_53_ofdm_im_rf_acquire      % 預設 dry_run = true；已完成 42 sessions 擷取
+run_54_ofdm_im_rf_eval           % 離線評估 42 組實機 .mat 並繪製 OTA_01 / OTA_02
 ```
 
 ---
 
-## 3. 待辦事項（TODO）
+## 3. 後續可延伸方向（選做）
 
-1. **OFDM-IM 抗窄頻優化（Subcarrier Interleaving）**：
-   - 目前 subblock 採連續分組（`[1..4], [5..8], ...`），若 `PBJ_narrow` 一次打滿整組 4 根連續載波，該 subblock 的索引偵測容易同時受損。
-   - **待辦**：在 `im_modulate` / `im_demod_ml` 加入交錯分組選項（例如跨頻帶間隔 12 根子載波組成一個 subblock），預期可顯著強化 OFDM-IM 對抗 `PBJ_narrow` 與 `PBJ_half` 的能力。
-2. **OFDM-IM 上機前實測（USRP Dual-TX OTA）**：
-   - 目前 `im_build_frame.m` 與 `im_rx_frame.m` 已與 `acq_txinject` / `acq_session` 完全相容。
-   - **待辦**：建立 `run_52_ofdm_im_rf_acquire.m` 與 `run_53_ofdm_im_rf_eval.m`，在相同硬體設定（`tx_gain = 30, rx_gain = 20`, 905 MHz）下同場實測 **`OFDM-IM (4,3,4-QAM)` vs `Classical 4-QAM OFDM`**（建議優先測 `Clean`、`BJ`、`PBJ_narrow`、`Pulse` 於 `Nominal 5, 10, 15, 20 dB`），驗證實體 OTA 下的抗干擾增益。
-3. **高階速率對齊（對標 16-QAM OFDM：`4.0 bps/subc`）**：
-   - 可視報告需求擴充 `im_config.m`，測試對齊 16-QAM 速率（16 bits/subblock）或 3.0 bps/subc 的高階 OFDM-IM 組合。
-4. **低複雜度偵測器對照（選做）**：
-   - 比較目前 Joint ML 偵測器與 Log-Likelihood Ratio (LLR) 低複雜度偵測器在效能與運算時間上的取捨。
-5. **收斂與合併回 `main`**：
-   - 待 OFDM-IM 實機驗證與報告定稿後，統一發 Pull Request 將 `OFDM-IM` 合併回 `main`。
+1. **高階速率對齊（對標 16-QAM：`4.0 bps/subc`）**：擴充 `im_config.m` 測試高頻譜效率下的抗干擾門檻。
+2. **低複雜度 LLR 偵測器對照**：比較目前向量化 Joint ML 偵測器與 Log-Likelihood Ratio (LLR) 偵測器之運算複雜度與 BER 差距。
+3. **結合通道編碼（FEC + Interleaved OFDM-IM）**：在步長-12 交錯基礎上串接卷積碼／LDPC，進一步壓低低 SIR 區的索引錯誤擴散。
