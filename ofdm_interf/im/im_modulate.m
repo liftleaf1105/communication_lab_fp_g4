@@ -17,5 +17,7 @@ B_grp = reshape(double(bits), IM.p, g * n_sym);           % p x (g * n_sym)
 weights = 2 .^ (IM.p - 1 : -1 : 0);                       % 1 x p
 cand_idx = weights * B_grp + 1;                           % 1 x (g * n_sym), in 1..2^p
 X_sub = IM.X_cand(:, cand_idx);                           % n x (g * n_sym)
-X_data = reshape(X_sub, n_subc, n_sym);
+X_flat = reshape(X_sub, n_subc, n_sym);
+X_data = zeros(n_subc, n_sym);
+X_data(im_perm(IM, n_subc), :) = X_flat;                   % identity when IM.interleave = false
 end
