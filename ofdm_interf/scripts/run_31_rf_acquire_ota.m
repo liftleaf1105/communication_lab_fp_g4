@@ -7,7 +7,7 @@
 % floor with and without the interferer (calibrate_gate RMS) and the clean-link SNR.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('legacy');
 
 intf_desc = struct('intf_type', 'tone', 'f_off', 3 * 15625 + 2e3, 'itx_gain_db', 0, ...
     'itx_distance_m', 1.0, 'sir_db', NaN);           % Fill in what instance B is running

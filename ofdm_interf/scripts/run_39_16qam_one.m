@@ -18,7 +18,7 @@ if nargin < 3 || isempty(dry_run), dry_run = false; end
 
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data', 'rf_16qam');
+data_dir = exp_data_dir('ota_16qam');
 
 M = 16;
 n_frames = 100;

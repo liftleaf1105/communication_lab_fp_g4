@@ -69,7 +69,15 @@ ofdm_interf/
 │   ├── theory_bj_pbj.m         # 解析理論 BER（每 tone SJR = SIR * Nb/52，已與 Ideal-CSI 驗證）
 │   └── eval_plot_sweep.m
 ├── scripts/                    # 依編號執行的主腳本（詳見下表）
-├── data/                       # 原始 IQ（.mat 不進 Git）；rf_ext/（run_35）、rf_pulse/（run_37）、rf_16qam/（run_39）含 session_log CSV
+├── data/                       # 原始 IQ，一個實驗一個資料夾（.mat 不進 Git；每個資料夾有 MANIFEST.csv，路徑由 common/exp_data_dir.m 統一管理）
+│   ├── clean/                  # run_10 乾淨基準擷取（run_11 baseline、run_23/25/27/29 REC 的來源）
+│   ├── bjpbj_4qam/             # run_33 BJ／PBJ 雙 TX 擷取（shihting 12/12 下午）
+│   ├── pbj_narrow_rerun_4qam/  # 12/12 晚間 PBJ_narrow 20／25 dB 重測（與 bjpbj_4qam 同名 label，所以分開存放）
+│   ├── sweep_aj_random_4qam/   # run_35 Sweep／AJ／Random 擷取 + session_log
+│   ├── pulse_4qam/             # run_37 Pulse 擷取 + session_log
+│   └── ota_16qam/              # run_39 16-QAM 擷取 + session_log
+├── tools/
+│   └── capture_manifest.py     # 把 RF_*.mat 依實驗分類、核對 SHA-256、寫 MANIFEST.csv（預設 dry run；每台有擷取檔的電腦各跑一次）
 ├── results/                    # CSV 摘要、checksum、圖（.mat 已被 .gitignore 忽略）
 │   ├── figures_sweep_aj_random/# run_24 的 9 張圖（PNG），06–09 為六種情境同圖比較
 │   ├── figures_rec_ext/        # run_25 的 8 張圖（REC、SIM vs REC）
@@ -121,7 +129,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 | **10. Pulse REC** | `run_27_rec_pulse` | 以乾淨硬體 IQ 離線注入 Pulse（SIR −10:5:25 dB，**不發射**） | ✅ 100 frames（`results/rec_pulse.csv`） |
 | **11. Pulse RF 擷取** | `run_37_pulse_rf_acquire` | Pulse（SIR −10:5:25 dB，8 點）+ BJ 10／15 dB 錨點 + 前／中／後 3 組 clean control（共 13 sessions，固定 seed 37 打亂），存在 `data/rf_pulse/`；**預設 `dry_run = true`** | ✅ 13 sessions（2026-12-13 14:04–14:15），0 組重錄、0 次斷線 |
 | **12. Pulse RF 分析** | `run_38_pulse_rf_eval` | `practical`/`full_search` 評估、drift rule、接收端 SIR 估計、G4 replay & SHA-256 校驗、3 組對照圖（含等平均功率 Pulse vs BJ） | ✅ `valid_run = true`，13/13 G4 PASS（`results/rf_pulse.csv`） |
-| **13. 16-QAM RF 擷取** | `run_39_16qam_rf_acquire` | `BJ`/`PBJ_narrow`/`Sweep`（5–20 dB）+ `Pulse`（0–15 dB）+ 前／中／後 3 組 control（19 sessions），存在 `data/rf_16qam/`；**預設 `dry_run = true`** | ✅ 19 sessions（2026-12-13 15:11–15:34），`Sweep +20` 遇外部訊號中止後以 `resume` 補齊 |
+| **13. 16-QAM RF 擷取** | `run_39_16qam_rf_acquire` | `BJ`/`PBJ_narrow`/`Sweep`（5–20 dB）+ `Pulse`（0–15 dB）+ 前／中／後 3 組 control（19 sessions），存在 `data/ota_16qam/`；**預設 `dry_run = true`** | ✅ 19 sessions（2026-12-13 15:11–15:34），`Sweep +20` 遇外部訊號中止後以 `resume` 補齊 |
 | **14. 16-QAM RF 分析** | `run_39b_16qam_rf_eval` | 16-QAM drift rule（MER 差 ≤ 1 dB 且 sync ≥ 99%）、接收端 SIR 估計、G4 replay & SHA-256、16-QAM vs 4-QAM RF 圖 | ✅ `valid_run = true`，19/19 G4 PASS（`results/rf_16qam.csv`） |
 
 ---
@@ -329,6 +337,8 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 
 - `.gitignore` 已自動忽略 `ofdm_interf/data/*.mat`（原始 IQ）與 `ofdm_interf/results/*.mat`（大型結果檔），**切勿強制 `git add -f` 大型 `.mat`**。
 - 請將 `results/*.csv` 與 `results/capture_checksums.csv` 提交進 Git；原始 `.mat` 請備份至實驗室硬碟或雲端。
-- `.gitignore` 的 `ofdm_interf/data/*.mat` 不含子資料夾，`run_35` 的 `data/rf_ext/*.mat` 不會被忽略：**請勿 `git add` 整個 `data/`**；建議在 `.gitignore` 加上 `ofdm_interf/data/**/*.mat`（或在本機 `.git/info/exclude` 加同一行）。
+- `.gitignore` 現在也涵蓋子資料夾（`ofdm_interf/data/**/*.mat`），各實驗資料夾的 `.mat` 不會被加入；要提交的是每個資料夾的 `MANIFEST.csv`（檔名、實驗、干擾、SIR、SHA-256、封存位置）與 `session_log_*.csv`。
+- **原始 IQ 的整理方式**：在每台有擷取檔的電腦執行 `python3 ofdm_interf/tools/capture_manifest.py`（先 dry run），確認分類與 SHA-256 後加 `--apply`。它只做改名，不複製、不刪除；SHA-256 與既有 `capture_checksums*.csv` 不符時會中止。擷取檔不進 Git（單檔約 20 MB 且無法壓縮，全部約 1.8 GB），預計以每個實驗一個 tar 檔上傳到共用位置，位置填入 `MANIFEST.csv` 的 `archive` 欄。
+- `results/rf_baseline.mat` 內存的是乾淨擷取檔的絕對路徑；搬動 `data/` 後，請在該電腦重新執行 `run_11`（離線）產生新的 baseline，再跑 REC。
 - 在 WSL 中以 Windows MATLAB 直接開啟 `\\wsl.localhost\...` 路徑時，`save(..., '-v7.3')`（run_22～run_25 使用）會失敗；請把 repo 放在 Windows 本機磁碟再執行。
 - 請勿上傳 IEEE 論文 PDF 至公開 Repository。

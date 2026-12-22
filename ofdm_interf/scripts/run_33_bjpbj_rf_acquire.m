@@ -7,7 +7,7 @@
 % Set `dry_run = true` to only print the plan and the estimated duration (nothing is transmitted).
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('bjpbj_4qam');
 
 dry_run = false;                                    % Set false when ready to transmit
 M = 4;

@@ -2,7 +2,7 @@
 % RF rows are reported next to (never pooled with) REC and SIM rows of the same nominal condition.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('legacy');
 out_dir = fullfile(root, 'results');
 
 files = [dir(fullfile(data_dir, 'RF_ctrl_*.mat')); dir(fullfile(data_dir, 'RF_txinj_*.mat')); ...

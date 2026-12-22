@@ -4,13 +4,13 @@
 %   - BJ anchors at 10, 15 dB with run_33 seeds (903000, 904000)
 %   - Clean controls at start, middle and end (seeds 1180000, 1185000, 1190000)
 %   Total: 10 jammed + 3 controls = 13 sessions, shuffled with fixed seed 37.
-% Captures go to data/rf_pulse/. By default dry_run = true (transmits nothing).
+% Captures go to data/pulse_4qam/. By default dry_run = true (transmits nothing).
 % Stop conditions (PLAN_PULSE.md Sec. 5):
 %   - 4 consecutive findsdru failures on a session -> rethrow and stop
 %   - After 1 re-record attempt, if idle-noise peak still > 2 * pk_ref -> save log and stop with error
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data', 'rf_pulse');
+data_dir = exp_data_dir('pulse_4qam');
 
 if ~exist('dry_run', 'var'), dry_run = true; end            % true: print plan only, transmit nothing
 if ~exist('skip_prompt', 'var'), skip_prompt = false; end   % false: type YES before each jammed session

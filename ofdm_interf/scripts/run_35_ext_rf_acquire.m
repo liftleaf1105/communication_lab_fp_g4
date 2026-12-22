@@ -7,8 +7,8 @@
 % Jammed sessions run in a shuffled (fixed-seed) order so that slow drift or an external burst does
 % not line up with SIR. A session is recorded once more if its idle-noise peak is above 2x that of
 % the first control or more than 5 frames get no trigger (signs of other 905 MHz activity); the
-% rejected file is moved to data/rf_ext/rejected and the log keeps both attempts.
-% Captures go to data/rf_ext, so run_34 (BJ / PBJ) never picks them up. With resume = true, sessions
+% rejected file is moved to data/sweep_aj_random_4qam/rejected and the log keeps both attempts.
+% Captures go to data/sweep_aj_random_4qam, so run_34 (BJ / PBJ) never picks them up. With resume = true, sessions
 % that already have a capture there are skipped (to continue after an interruption). If a radio is
 % not found when a session starts (e.g. the B210 re-enumerating on USB), it waits 15 s and retries, 3 times.
 % Requirements: run_01 H0 PASS, run_10 + run_11 baseline PASS on the same setup, approval for these
@@ -16,7 +16,7 @@
 % skip_prompt = true for an approved batch) before running the script.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data', 'rf_ext');
+data_dir = exp_data_dir('sweep_aj_random_4qam');
 
 if ~exist('dry_run', 'var'), dry_run = true; end            % true: print the plan, transmit nothing
 if ~exist('skip_prompt', 'var'), skip_prompt = false; end    % false: type YES before each jammed session

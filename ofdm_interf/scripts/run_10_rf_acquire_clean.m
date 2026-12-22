@@ -7,7 +7,7 @@
 % sessions, not only within one.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('clean');
 
 cond = struct('distance_m', NaN, 'link', 'unspecified', 'intf_type', 'none');
 hw = struct('tx_gain', 30, 'rx_gain', 20, 'topology', 'dual_tx_2901');

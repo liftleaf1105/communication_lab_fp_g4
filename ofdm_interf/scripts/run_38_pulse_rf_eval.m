@@ -1,5 +1,5 @@
 %% run_38_pulse_rf_eval: offline evaluation of run_37 sessions (Pulse + BJ anchors + 3 clean controls).
-% Mirrors run_36_ext_rf_eval on data/rf_pulse/ only (no USRP touched):
+% Mirrors run_36_ext_rf_eval on data/pulse_4qam/ only (no USRP touched):
 %   - Evaluates practical and full_search modes
 %   - Applies run_34 drift rule on the 3 clean controls (MER spread <= 1 dB, each FER <= 0.01)
 %   - Estimates received-SIR offset against REC (rec_pulse.mat, rec_bjpbj.mat)
@@ -7,7 +7,7 @@
 %   - Produces the 3 figure sets specified in PLAN_PULSE.md Sec. 4 into results/figures_rf_pulse/
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data', 'rf_pulse');
+data_dir = exp_data_dir('pulse_4qam');
 out_dir = fullfile(root, 'results');
 fig_dir = fullfile(out_dir, 'figures_rf_pulse');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end

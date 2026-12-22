@@ -5,7 +5,7 @@
 %   03_4Panel_Anatomy_Sweep.png             : 4-panel victim anatomy (diagonal sweep track!)
 %   04_4Panel_Anatomy_Pulse.png             : 4-panel victim anatomy (vertical pulse stripes!)
 %   05_4Panel_Anatomy_Pilot_only.png        : 4-panel victim anatomy (0 data tones hit -> full-band phase error!)
-% Uses real RF captures (.mat) when present on disk (data/, data/rf_ext/, data/rf_pulse/), and
+% Uses real RF captures (.mat) when present on disk (data/clean, data/bjpbj_4qam, data/sweep_aj_random_4qam, data/pulse_4qam), and
 % falls back seamlessly to REC (real clean hardware IQ + digital jammer) or SIM when a .mat is
 % absent locally. Each subplot explicitly labels its data provenance (RF / REC / SIM).
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -34,14 +34,14 @@ end
 
 % --- 1. 7-Jammer + Clean Time-Frequency Spectrogram Fingerprint (2x4 grid) ---
 spec_list = {
-    'Clean',      struct('type', 'none', 'sir_db', Inf),           fullfile(root, 'data', 'RF_clean_dual_4qam_*.mat'),               Inf
-    'BJ',         set_sir(S_bj(1).intf, 5),                        fullfile(root, 'data', 'RF_dualtx_BJ_sir+5_4qam_*.mat'),            5
-    'PBJ_narrow', set_sir(S_bj(2).intf, 5),                        fullfile(root, 'data', 'RF_dualtx_PBJ_narrow_sir+5_4qam_*.mat'),    5
-    'PBJ_half',   set_sir(S_bj(3).intf, 5),                        fullfile(root, 'data', 'RF_dualtx_PBJ_half_sir+5_4qam_*.mat'),      5
-    'Sweep',      set_sir(S_ext(1).intf, 5),                       fullfile(root, 'data', 'rf_ext', 'RF_dualtx_Sweep_sir+5_4qam_*.mat'), 5
-    'AJ',         set_sir(S_ext(2).intf, 5),                       fullfile(root, 'data', 'rf_ext', 'RF_dualtx_AJ_sir+5_4qam_*.mat'),  5
-    'Random',     set_sir(S_ext(3).intf, 5),                       fullfile(root, 'data', 'rf_ext', 'RF_dualtx_Random_sir+5_4qam_*.mat'), 5
-    'Pulse',      set_sir(S_pul(1).intf, 0),                       fullfile(root, 'data', 'rf_pulse', 'RF_dualtx_Pulse_sir+0_4qam_*.mat'), 0
+    'Clean',      struct('type', 'none', 'sir_db', Inf),           fullfile(exp_data_dir('clean'), 'RF_clean_dual_4qam_*.mat'),               Inf
+    'BJ',         set_sir(S_bj(1).intf, 5),                        fullfile(exp_data_dir('bjpbj_4qam'), 'RF_dualtx_BJ_sir+5_4qam_*.mat'),            5
+    'PBJ_narrow', set_sir(S_bj(2).intf, 5),                        fullfile(exp_data_dir('bjpbj_4qam'), 'RF_dualtx_PBJ_narrow_sir+5_4qam_*.mat'),    5
+    'PBJ_half',   set_sir(S_bj(3).intf, 5),                        fullfile(exp_data_dir('bjpbj_4qam'), 'RF_dualtx_PBJ_half_sir+5_4qam_*.mat'),      5
+    'Sweep',      set_sir(S_ext(1).intf, 5),                       fullfile(exp_data_dir('sweep_aj_random_4qam'), 'RF_dualtx_Sweep_sir+5_4qam_*.mat'), 5
+    'AJ',         set_sir(S_ext(2).intf, 5),                       fullfile(exp_data_dir('sweep_aj_random_4qam'), 'RF_dualtx_AJ_sir+5_4qam_*.mat'),  5
+    'Random',     set_sir(S_ext(3).intf, 5),                       fullfile(exp_data_dir('sweep_aj_random_4qam'), 'RF_dualtx_Random_sir+5_4qam_*.mat'), 5
+    'Pulse',      set_sir(S_pul(1).intf, 0),                       fullfile(exp_data_dir('pulse_4qam'), 'RF_dualtx_Pulse_sir+0_4qam_*.mat'), 0
 };
 
 f1 = figure('Name', '01_7Jammers_Spectrogram_Fingerprint', 'Position', [50 50 1500 720], 'Color', 'w');
@@ -71,9 +71,9 @@ d_pil(P.pilot_idx) = 1;
 I_pilot = struct('type', 'arbitrary', 'mask', d_pil, 'sir_db', 10);
 
 anatomy_list = {
-    '02_4Panel_Anatomy_PBJ_narrow', 'PBJ_narrow', set_sir(S_bj(2).intf, 10),  fullfile(root, 'data', 'RF_dualtx_PBJ_narrow_sir+10_4qam_*.mat'), 10, S_bj(2).hit_subc
-    '03_4Panel_Anatomy_Sweep',      'Sweep',      set_sir(S_ext(1).intf, 10), fullfile(root, 'data', 'rf_ext', 'RF_dualtx_Sweep_sir+10_4qam_*.mat'), 10, []
-    '04_4Panel_Anatomy_Pulse',      'Pulse',      set_sir(S_pul(1).intf, 0),  fullfile(root, 'data', 'rf_pulse', 'RF_dualtx_Pulse_sir+0_4qam_*.mat'), 0, []
+    '02_4Panel_Anatomy_PBJ_narrow', 'PBJ_narrow', set_sir(S_bj(2).intf, 10),  fullfile(exp_data_dir('bjpbj_4qam'), 'RF_dualtx_PBJ_narrow_sir+10_4qam_*.mat'), 10, S_bj(2).hit_subc
+    '03_4Panel_Anatomy_Sweep',      'Sweep',      set_sir(S_ext(1).intf, 10), fullfile(exp_data_dir('sweep_aj_random_4qam'), 'RF_dualtx_Sweep_sir+10_4qam_*.mat'), 10, []
+    '04_4Panel_Anatomy_Pulse',      'Pulse',      set_sir(S_pul(1).intf, 0),  fullfile(exp_data_dir('pulse_4qam'), 'RF_dualtx_Pulse_sir+0_4qam_*.mat'), 0, []
     '05_4Panel_Anatomy_Pilot_only', 'Pilot_only', I_pilot,                    '', 10, []
 };
 

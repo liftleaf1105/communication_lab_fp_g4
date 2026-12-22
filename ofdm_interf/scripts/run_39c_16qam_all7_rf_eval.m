@@ -1,5 +1,5 @@
 %% run_39c_16qam_all7_rf_eval: Offline evaluation of run_39 16-QAM dual-TX RF sessions.
-% Evaluates data/rf_16qam/ (BJ, PBJ_narrow, Pulse, Sweep + 3 clean controls):
+% Evaluates data/ota_16qam/ (BJ, PBJ_narrow, Pulse, Sweep + 3 clean controls):
 %   - practical and full_search modes
 %   - 16-QAM drift rule: MER spread <= 1 dB and sync_rate >= 0.99 across controls
 %     (clean 16-QAM at MER ~22-24 dB has inherent bit errors so FER > 0.01 is expected)
@@ -8,7 +8,7 @@
 %   - Plots into results/figures_rf_16qam/
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data', 'rf_16qam');
+data_dir = exp_data_dir('ota_16qam');
 out_dir = fullfile(root, 'results');
 fig_dir = fullfile(out_dir, 'figures_rf_16qam_all7');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end

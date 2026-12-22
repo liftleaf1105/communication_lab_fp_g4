@@ -7,7 +7,7 @@
 %   stability  : MER spread across sessions of the same M <= 1 dB
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('clean');
 out_dir = fullfile(root, 'results');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 

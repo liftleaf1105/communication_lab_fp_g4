@@ -6,7 +6,7 @@
 % Run only after run_11 reports PASS for the same setup.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('legacy');
 
 cond = struct('distance_m', NaN, 'link', 'unspecified', 'intf_type', 'none', ...
     'injection', 'tx', 'rf_approved', true);

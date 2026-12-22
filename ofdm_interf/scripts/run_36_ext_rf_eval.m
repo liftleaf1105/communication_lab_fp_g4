@@ -1,5 +1,5 @@
 %% run_36_ext_rf_eval: offline evaluation of the run_35 sessions (Sweep / AJ / Random, BJ / PBJ_half anchors)
-% Same receiver, metrics and drift rule as run_34, on data/rf_ext only. No USRP is touched.
+% Same receiver, metrics and drift rule as run_34, on data/sweep_aj_random_4qam only. No USRP is touched.
 % Received-SIR estimate: the RF SIR is nominal (TX digital ratio) and the two antennas reach the
 % 2920 through different paths. For each jammed session, the excess error power summed over the 48
 % data tones, E = sum_k (EVM_k^2 - EVM0_k^2) with EVM0 from the clean controls, is compared with REC
@@ -10,7 +10,7 @@
 % ones and the offset comes out too high. Received SIR = nominal SIR + median offset of the scenario.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data', 'rf_ext');
+data_dir = exp_data_dir('sweep_aj_random_4qam');
 out_dir = fullfile(root, 'results');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
