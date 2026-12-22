@@ -67,6 +67,21 @@ def sir_label(s):
     return f'{s:+g}'.replace('+0', '0')
 
 
+def rec_date(r):
+    m = re.search(r'_(\d{4})(\d{2})(\d{2})_\d{6}\.mat', r.get('source', ''))
+    return f'{m.group(2)}/{m.group(3)}' if m else ''
+
+
+def git_last(rel):
+    import subprocess
+    try:
+        out = subprocess.run(['git', 'log', '-1', '--format=%an %ad', '--date=short', '--', os.path.join('ofdm_interf', 'results', rel)],
+                             cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()
+        return out
+    except Exception:
+        return ''
+
+
 def table(header, rows):
     out = ['| ' + ' | '.join(header) + ' |', '|' + '|'.join('---' for _ in header) + '|']
     out += ['| ' + ' | '.join(str(c) for c in r) + ' |' for r in rows]
@@ -104,8 +119,10 @@ def b_coverage():
 
     def rf_cell(sources, j):
         parts = []
-        for rel, tag in sources:
-            R = [r for r in load(rel) if r['intf_type'] == j and r.get('rx_mode') == 'practical']
+        for src in sources:
+            rel, tag = src[0], src[1]
+            day = src[2] if len(src) > 2 else None
+            R = [r for r in load(rel) if r['intf_type'] == j and r.get('rx_mode') == 'practical' and (day is None or day in r.get('source', ''))]
             if not R:
                 continue
             sirs = sorted({sir_key(r) for r in R})
@@ -114,7 +131,7 @@ def b_coverage():
             parts.append(f'{"✅" if ok else "⚠️"} {rng} dB{tag}')
         return '<br>'.join(parts) if parts else '—'
 
-    rf4 = [('bjpbj_4qam/rf_bjpbj.csv', '（12/12 下午，DRIFT）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '（12/12 晚間重測）'),
+    rf4 = [('bjpbj_4qam/rf_bjpbj.csv', '（12/12 下午，注意）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '（12/12 晚間重測）'),
            ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '（12/13）')]
     sim4 = ['bjpbj_4qam/sim_bjpbj.csv', 'sweep_aj_random_4qam/sim_sweep_aj_random.csv', 'pulse_4qam/sim_pulse.csv']
     rec4 = ['bjpbj_4qam/rec_bjpbj.csv', 'sweep_aj_random_4qam/rec_sweep_aj_random.csv', 'pulse_4qam/rec_pulse.csv']
@@ -126,7 +143,8 @@ def b_coverage():
                      rf_cell(rf4, j),
                      '✅' if have('all_jammers_16qam/sim_16qam.csv', j) else '—',
                      '✅' if have('all_jammers_16qam/rec_16qam.csv', j) else '—',
-                     rf_cell([('all_jammers_16qam/rf_16qam.csv', '（12/13）')], j),
+                     rf_cell([('all_jammers_16qam/rf_16qam.csv', '（12/13）'),
+                              ('all_jammers_16qam/rf_16qam_all7.csv', '（12/22，注意）', '20261222')], j),
                      '✅' if any(r['intf_type'] == j for r in load('ofdm_im/sim_ofdm_im_vs_lab5.csv')) else '—'])
     return table(['干擾', '4-QAM SIM', '4-QAM REC', '4-QAM RF', '16-QAM SIM', '16-QAM REC', '16-QAM RF', 'OFDM-IM SIM'], rows)
 
@@ -180,7 +198,7 @@ def b_rec4():
     return table(['干擾', 'frames', '乾淨 MER', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
 
 
-RF4 = [('bjpbj_4qam/rf_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half'], '12/12 下午 run_33（DRIFT）'),
+RF4 = [('bjpbj_4qam/rf_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half'], '12/12 下午 run_33（control 不一致）'),
        ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', ['PBJ_narrow'], '12/12 晚間重測'),
        ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', ['BJ', 'PBJ_half', 'Sweep', 'AJ', 'Random'], '12/12 晚間 run_35'),
        ('pulse_4qam/rf_pulse.csv', ['BJ', 'Pulse'], '12/13 run_37')]
@@ -232,23 +250,29 @@ def b_offset4():
 
 
 def b_offset16():
-    return _offsets(['all_jammers_16qam/rf_16qam_sir_offset.csv'])
+    rel = 'all_jammers_16qam/rf_16qam_all7_sir_offset.csv'
+    return _offsets([rel if load(rel) else 'all_jammers_16qam/rf_16qam_sir_offset.csv'])
 
 
 def b_controls():
     srcs = [('bjpbj_4qam/rf_bjpbj.csv', '4-QAM BJ/PBJ（12/12 下午）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '4-QAM PBJ_narrow 重測（12/12 晚間）'),
             ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '4-QAM Sweep/AJ/Random（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '4-QAM Pulse（12/13）'),
-            ('all_jammers_16qam/rf_16qam.csv', '16-QAM（12/13）')]
+            ('all_jammers_16qam/rf_16qam.csv', '16-QAM（12/13）'), ('all_jammers_16qam/rf_16qam_all7.csv', '16-QAM 補錄（12/22）', '20261222')]
     rows = []
-    for rel, tag in srcs:
+    for src in srcs:
+        rel, tag = src[0], src[1]
+        day = src[2] if len(src) > 2 else None
         for r in load(rel):
-            if r['intf_type'] == 'none' and r['rx_mode'] == 'practical':
+            if r['intf_type'] == 'none' and r['rx_mode'] == 'practical' and (day is None or day in r.get('source', '')):
                 rows.append([tag, f'`{r["label"]}`', fmt_rate(r['sync_rate']), fmt_ber(r['ber']), fmt_rate(r['fer']), f'{num(r["mer_db"]):.2f}',
-                             '✅' if r.get('valid_run') in ('1', 'true', 'True') else '⚠️ 否'])
+                             '✅' if r.get('valid_run') in ('1', 'true', 'True') else '⚠️ 注意'])
     order = {'ctrl_pre': 0, 'ctrl_mid': 1, 'ctrl_post': 2}
-    rows.sort(key=lambda x: ([s for _, s in srcs].index(x[0]) if x[0] in [s for _, s in srcs] else 9,
-                             order.get(re.sub(r'_\d+qam', '', x[1].strip('`')), 9)))
-    return table(['場次', 'control', 'sync', 'BER', 'FER', 'MER (dB)', 'valid_run'], rows)
+    tags = [src[1] for src in srcs]
+    def ctrl_key(label):                                   # ctrl_pre_AJ_16qam -> ('AJ', 0)
+        m = re.match(r'ctrl_(pre|mid|post)_?(.*?)_?\d+qam$', label.strip('`'))
+        return (m.group(2), order.get('ctrl_' + m.group(1), 9)) if m else ('', 9)
+    rows.sort(key=lambda x: (tags.index(x[0]) if x[0] in tags else 9,) + ctrl_key(x[1]))
+    return table(['場次', 'control', 'sync', 'BER', 'FER', 'MER (dB)', '一致性檢查'], rows)
 
 
 def b_sim16():
@@ -264,11 +288,13 @@ def b_rec16():
 
 
 def b_rf16():
-    R = load('all_jammers_16qam/rf_16qam.csv')
+    rel = 'all_jammers_16qam/rf_16qam_all7.csv' if load('all_jammers_16qam/rf_16qam_all7.csv') else 'all_jammers_16qam/rf_16qam.csv'
+    R = load(rel)
     g, s = pivot(R, 'practical', 'ber', JAM7)
     f, _ = pivot(R, 'practical', 'fer', JAM7, fmt=fmt_rate)
-    rows = [[f'`{n}`'] + [f'{g[n].get(x, "·")}' + (f'<br>FER {f[n][x]}' if x in f.get(n, {}) else '') for x in s] for n in g]
-    return table(['干擾'] + [f'{sir_label(x)} dB' for x in s], rows)
+    days = {n: '、'.join(sorted({rec_date(r) for r in R if r['intf_type'] == n and r['rx_mode'] == 'practical'})) for n in g}
+    rows = [[f'`{n}`', days[n]] + [f'{g[n].get(x, "·")}' + (f'<br>FER {f[n][x]}' if x in f.get(n, {}) else '') for x in s] for n in g]
+    return table(['干擾', '錄製日'] + [f'{sir_label(x)} dB' for x in s], rows) + f'\n\n資料：{link(rel)}'
 
 
 def b_prepilot():
@@ -309,7 +335,7 @@ def b_im_kaplan():
 
 def b_gates():
     rows = []
-    for rel, when in [('gates/hw_check.csv', '最新一次（stc，2026-12-13）'), ('gates/hw_check_rerun_20261212.csv', '2026-12-12 晚間（liftleaf）')]:
+    for rel, when in [('gates/hw_check.csv', f'最新一次（{git_last("gates/hw_check.csv") or "見 git 紀錄"}）'), ('gates/hw_check_rerun_20261212.csv', '2026-12-12 晚間（liftleaf）')]:
         R = load(rel)
         ok = all(r['ok'] in ('1', 'true', 'True') for r in R)
         rx = next((r['detail'] for r in R if r['item'].startswith('RX streaming')), '')
@@ -319,7 +345,8 @@ def b_gates():
     for rel, what in [('gates/capture_checksums.csv', '12/12 下午 clean（stc）'), ('gates/capture_checksums_rerun_20261212.csv', '12/12 晚間 clean（liftleaf）'),
                       ('pbj_narrow_rerun_4qam/capture_checksums_rf_20261212.csv', 'PBJ_narrow 重測'),
                       ('sweep_aj_random_4qam/capture_checksums_rf_20261212.csv', 'Sweep/AJ/Random RF'),
-                      ('pulse_4qam/capture_checksums_rf_pulse_20261213.csv', 'Pulse RF'), ('all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv', '16-QAM RF')]:
+                      ('pulse_4qam/capture_checksums_rf_pulse_20261213.csv', 'Pulse RF'), ('all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv', '16-QAM RF（12/13）'),
+                      ('all_jammers_16qam/capture_checksums_rf_16qam_all7_20261222.csv', '16-QAM RF 七種（12/13 + 12/22）')]:
         R = load(rel)
         if not R:
             continue

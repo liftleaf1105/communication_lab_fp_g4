@@ -143,8 +143,8 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 | **12. Pulse RF 分析** | `run_38_pulse_rf_eval` | `practical`/`full_search` 評估、drift rule、接收端 SIR 估計、G4 replay & SHA-256 校驗、3 組對照圖（含等平均功率 Pulse vs BJ） | ✅ `valid_run = true`，13/13 G4 PASS（`results/pulse_4qam/rf_pulse.csv`） |
 | **13. 16-QAM RF 擷取** | `run_39_16qam_rf_acquire` | `BJ`/`PBJ_narrow`/`Sweep`（5–20 dB）+ `Pulse`（0–15 dB）+ 前／中／後 3 組 control（19 sessions），存在 `data/all_jammers_16qam/`；**預設 `dry_run = true`** | ✅ 19 sessions（2026-12-13 15:11–15:34），`Sweep +20` 遇外部訊號中止後以 `resume` 補齊 |
 | **14. 16-QAM RF 分析** | `run_39b_16qam_rf_eval` | 16-QAM drift rule（MER 差 ≤ 1 dB 且 sync ≥ 99%）、接收端 SIR 估計、G4 replay & SHA-256、16-QAM vs 4-QAM RF 圖 | ✅ `valid_run = true`，19/19 G4 PASS（`results/all_jammers_16qam/rf_16qam.csv`） |
-| **15. 16-QAM 單一干擾擷取** | `run_39_16qam_one('<干擾>')` | 一次只錄 1 種干擾（BJ／PBJ_narrow／PBJ_half／Sweep／AJ／Random 5–20 dB，Pulse 0–15 dB）加前後 control（約 3 分鐘），用於乾淨的 905 MHz 時段；存在 `data/all_jammers_16qam/`。**預設 `dry_run = true` 且逐次 `YES`**：`run_39_16qam_one('BJ', false, false)` 才會發射 | ⏳ 工具已就緒，PBJ_half／AJ／Random 的 16-QAM RF 尚未錄製（Ethan，`ethan-16qam-sim-tools`） |
-| **16. 16-QAM 全七情境 RF 分析** | `run_39c_16qam_all7_rf_eval` | 同 `run_39b`，但評估七種干擾；輸出 `results/all_jammers_16qam/rf_16qam_all7*.csv` 與 `figures/rf_all7/` | ⏳ 尚無七情境 RF 資料可評估 |
+| **15. 16-QAM 單一干擾擷取** | `run_39_16qam_one('<干擾>')` | 一次只錄 1 種干擾（BJ／PBJ_narrow／PBJ_half／Sweep／AJ／Random 5–20 dB，Pulse 0–15 dB）加前後 control（約 3 分鐘），用於乾淨的 905 MHz 時段；存在 `data/all_jammers_16qam/`。**預設 `dry_run = true` 且逐次 `YES`**：`run_39_16qam_one('BJ', false, false)` 才會發射 | ✅ stc 於 2026-12-22 錄製 `PBJ_half`／`AJ`／`Random`（工具由 Ethan 提供） |
+| **16. 16-QAM 全七情境 RF 分析** | `run_39c_16qam_all7_rf_eval` | 同 `run_39b`，但評估七種干擾；輸出 `results/all_jammers_16qam/rf_16qam_all7*.csv` 與 `figures/rf_all7/` | ✅ 七種干擾、37 個 session、37/37 G4 PASS（12/13 與 12/22 兩天的 control 相差約 3 dB，跨日期比較的注意事項見 `RESULTS.md` 3.3） |
 | **17. 16-QAM SIM** | `run_29b_sim_16qam` | 16-QAM 全七情境 SIM（預設 100 frames）→ `results/all_jammers_16qam/sim_16qam.csv`、`figures/sim/` | ✅ Ethan，2026-12-15 |
 | **18. 干擾波形圖** | `run_42_plot_jammer_waveforms` | 8 種純干擾波形的時域包絡、PSD、STFT（`results/report/figures/jammer_waveforms/`） | ✅ stc，2026-12-15 |
 | **19. OFDM-IM 模擬** | `run_50_sim_ofdm_im_kaplan`、`run_51_sim_ofdm_im_vs_lab5` | 重現 Kaplan ITNAC 2020，以及與 Lab 5 4-QAM OFDM 同速率公平比較；程式在 `ofdm_interf/im/`，說明見 `README_OFDM_IM.md` | ✅ 純離線模擬（stc，2026-12-15）；尚未上機 |
@@ -343,7 +343,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 ### 待辦
 **A. 實驗與硬體**
 1. **BJ／PBJ 全 SIR 有效 RF 曲線**：下午 `run_33` 為 `DRIFT`；晚間只重測 `PBJ_narrow` 20／25 dB，以及 `run_35` 內 `BJ`／`PBJ_half` 10、15 dB 的同場錨點。報告若需要 BJ/PBJ 全 SIR 的有效 RF 曲線，請在無外部訊號時段重跑 `run_33` + `run_34`（現在需先設 `dry_run = false`）。
-2. **16-QAM RF 缺三種干擾**：`PBJ_half`、`AJ`、`Random` 尚未錄製（用 `run_39_16qam_one`，之後 `run_39c` 評估七情境）。
+2. ~~**16-QAM RF 缺三種干擾**~~ ✅ stc 已於 12/22 補錄 `PBJ_half`、`AJ`、`Random` 並以 `run_39c` 評估七種干擾（37/37 G4 PASS）。注意：12/22 的連線比 12/13 弱約 2.5–3 dB，跨日期比較時要考慮（見 `RESULTS.md` 3.3）。
 3. **OFDM-IM 上機**：目前只有離線模擬，待辦見 `README_OFDM_IM.md`。
 4. **B210 USB**：檢查線材與 USB 3 埠（見第 1 節）；`run_10`／`run_33` 沒有斷線重試。
 5. **單一錯誤 frame 與 MER 異常**：4-QAM clean 19:53 與 `AJ` 25 dB 各有 1 個 frame 大量錯誤；晚間 REC `PBJ_half` 0 dB MER −30 dB；`Sweep`／`Random` 10 dB 接收 SIR 估計偏高。尚未調查。

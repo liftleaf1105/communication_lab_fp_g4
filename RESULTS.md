@@ -4,7 +4,7 @@
 
 - **表格是自動產生的**：所有數字直接讀自 `ofdm_interf/results/<實驗>/*.csv`，夾在 `<!-- BEGIN gen:… -->` 與 `<!-- END gen:… -->` 之間的內容請不要手動改。新增或重跑結果後，在 repo 根目錄執行 `python3 ofdm_interf/tools/results_md.py` 即可更新所有表格與圖庫（`--check` 只檢查是否過期）。其餘文字是人工撰寫，可以直接編輯。
 - 程式、執行順序與硬體設定見 [`README.md`](README.md)；尚未完成的工作見 README 第 6 節。
-- 本文件最後一次整理：2026-12-22（分支 `repo-reorg`）。
+- 本文件最後一次整理：2026-12-22（分支 `repo-reorg`，含 stc 12/22 補錄的 16-QAM RF 與 OFDM-IM interleaving）。
 
 ---
 
@@ -20,7 +20,7 @@
 | `genie_timing` | 直接給正確的 frame 起點，只看解調本身（SIM／REC 的主要比較模式）。 |
 | **SIR** | **in-burst 數位 SIR**＝訊號功率 ÷ 干擾「開啟時」的功率，所有干擾定義相同。`Pulse`（10% duty）的整張 frame 平均 SIR 約比 in-burst 高 10 dB。RF 表格用的是**發射端設定的 nominal SIR**，接收端實際 SIR 較高（見 2.4）。 |
 | 表格符號 | `0`＝解出的位元中沒有任何錯誤（SIM 200 frames ≈ 1.9 M bits；RF 100 frames ≈ 0.96 M bits）；`—`＝沒有任何 frame 成功解出，BER 無定義；`·`＝該點沒有量。 |
-| `valid_run` | RF 場次的有效性：前／（中）／後 clean control 的 MER 差 ≤ 1 dB，且每組 control 的 FER ≤ 0.01（16-QAM：MER 差 ≤ 1 dB 且 sync ≥ 99%，因為 16-QAM 本身就有約 0.1 的 FER）。⚠️ 表示這一場不符合，結果只能看趨勢。 |
+| `valid_run`（一致性檢查） | RF 場次前／（中）／後 clean control 是否一致：MER 差 ≤ 1 dB，且每組 control 的 FER ≤ 0.01（16-QAM：MER 差 ≤ 1 dB 且 sync ≥ 99%，因為 16-QAM 本身就有約 0.1 的 FER）。這是檢查**量測期間連線條件有沒有變**，不是檢查資料有沒有錯。⚠️（注意）表示檢查沒過：資料本身完整、可以使用，但要看說明中的原因，跨場次或跨日期比較時要小心。 |
 
 **跨實驗比較時要注意**：SIM 的 SNR／CFO（operating point）取自執行那台電腦的 `rf_baseline.mat`，REC 的參考 frame 也是那台電腦錄的乾淨 IQ，所以不同人、不同日期產生的 SIM／REC 數字不會完全相同（表格中有標 SNR 與乾淨 MER）。
 
@@ -31,16 +31,16 @@
 <!-- BEGIN gen:coverage -->
 | 干擾 | 4-QAM SIM | 4-QAM REC | 4-QAM RF | 16-QAM SIM | 16-QAM REC | 16-QAM RF | OFDM-IM SIM |
 |---|---|---|---|---|---|---|---|
-| `BJ` | ✅ | ✅ | ⚠️ 0…+25 dB（12/12 下午，DRIFT）<br>✅ +10, +15 dB（12/12 晚間）<br>✅ +10, +15 dB（12/13） | ✅ | ✅ | ✅ +5…+20 dB（12/13） | ✅ |
-| `PBJ_narrow` | ✅ | ✅ | ⚠️ 0…+25 dB（12/12 下午，DRIFT）<br>⚠️ +20, +25 dB（12/12 晚間重測） | ✅ | ✅ | ✅ +5…+20 dB（12/13） | ✅ |
-| `PBJ_half` | ✅ | ✅ | ⚠️ 0…+25 dB（12/12 下午，DRIFT）<br>✅ +10, +15 dB（12/12 晚間） | ✅ | ✅ | — | ✅ |
+| `BJ` | ✅ | ✅ | ⚠️ 0…+25 dB（12/12 下午，注意）<br>✅ +10, +15 dB（12/12 晚間）<br>✅ +10, +15 dB（12/13） | ✅ | ✅ | ✅ +5…+20 dB（12/13） | ✅ |
+| `PBJ_narrow` | ✅ | ✅ | ⚠️ 0…+25 dB（12/12 下午，注意）<br>⚠️ +20, +25 dB（12/12 晚間重測） | ✅ | ✅ | ✅ +5…+20 dB（12/13） | ✅ |
+| `PBJ_half` | ✅ | ✅ | ⚠️ 0…+25 dB（12/12 下午，注意）<br>✅ +10, +15 dB（12/12 晚間） | ✅ | ✅ | ⚠️ +5…+20 dB（12/22，注意） | ✅ |
 | `Sweep` | ✅ | ✅ | ✅ 0…+25 dB（12/12 晚間） | ✅ | ✅ | ✅ +5…+20 dB（12/13） | ✅ |
-| `AJ` | ✅ | ✅ | ✅ 0…+25 dB（12/12 晚間） | ✅ | ✅ | — | ✅ |
-| `Random` | ✅ | ✅ | ✅ 0…+25 dB（12/12 晚間） | ✅ | ✅ | — | ✅ |
+| `AJ` | ✅ | ✅ | ✅ 0…+25 dB（12/12 晚間） | ✅ | ✅ | ⚠️ +5…+20 dB（12/22，注意） | ✅ |
+| `Random` | ✅ | ✅ | ✅ 0…+25 dB（12/12 晚間） | ✅ | ✅ | ⚠️ +5…+20 dB（12/22，注意） | ✅ |
 | `Pulse` | ✅ | ✅ | ✅ -10…+25 dB（12/13） | ✅ | ✅ | ✅ 0…+15 dB（12/13） | ✅ |
 <!-- END gen:coverage -->
 
-✅＝完成（RF 為 `valid_run = true`）；⚠️＝完成但前後 control 不一致（`valid_run = false`）；—＝尚未做。RF 欄位列出 SIR 範圍與場次。另有 4-QAM 的 **Preamble／Pilot 定向攻擊**（SIM，第 4.6 節）與 **OFDM-IM**（SIM，第 4.8 節）。
+✅＝完成（RF 的一致性檢查通過）；⚠️＝完成，但有需要注意的地方（一致性檢查沒過，原因見各節說明，資料仍可使用）；—＝尚未做。RF 欄位列出 SIR 範圍與錄製日期。另有 4-QAM 的 **Preamble／Pilot 定向攻擊**（SIM，第 4.6 節）與 **OFDM-IM**（SIM，第 4.8 節）。
 
 ---
 
@@ -97,9 +97,9 @@ BER：
 <!-- BEGIN gen:rf4_ber -->
 | 干擾 | 場次（valid_run） | 資料 | -10 dB | -5 dB | 0 dB | +5 dB | +10 dB | +15 dB | +20 dB | +25 dB |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `BJ` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 2.0e-02 | 1.3e-03 | 5.8e-06 | 0 | 0 | 0 |
-| `PBJ_narrow` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 4.7e-02 | 2.1e-02 | 3.6e-03 | 2.8e-05 | 5.4e-04 | — |
-| `PBJ_half` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 5.7e-02 | 9.4e-03 | 5.3e-03 | 9.8e-06 | 0 | 0 |
+| `BJ` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 2.0e-02 | 1.3e-03 | 5.8e-06 | 0 | 0 | 0 |
+| `PBJ_narrow` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 4.7e-02 | 2.1e-02 | 3.6e-03 | 2.8e-05 | 5.4e-04 | — |
+| `PBJ_half` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 5.7e-02 | 9.4e-03 | 5.3e-03 | 9.8e-06 | 0 | 0 |
 | `PBJ_narrow` | ⚠️ 12/12 晚間重測 | [`rf_pbj_narrow_rerun_20261212.csv`](ofdm_interf/results/pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv) | · | · | · | · | · | · | 1.0e-06 | 0 |
 | `BJ` | ✅ 12/12 晚間 run_35 | [`rf_sweep_aj_random.csv`](ofdm_interf/results/sweep_aj_random_4qam/rf_sweep_aj_random.csv) | · | · | · | · | 2.3e-05 | 0 | · | · |
 | `PBJ_half` | ✅ 12/12 晚間 run_35 | [`rf_sweep_aj_random.csv`](ofdm_interf/results/sweep_aj_random_4qam/rf_sweep_aj_random.csv) | · | · | · | · | 8.5e-04 | 0 | · | · |
@@ -115,9 +115,9 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 <!-- BEGIN gen:rf4_fer -->
 | 干擾 | 場次（valid_run） | 資料 | -10 dB | -5 dB | 0 dB | +5 dB | +10 dB | +15 dB | +20 dB | +25 dB |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `BJ` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 1.00 | 1.00 | 0.12 | 0.01 | 0.00 | 0.00 |
-| `PBJ_narrow` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 1.00 | 1.00 | 1.00 | 0.27 | 0.97 | 1.00 |
-| `PBJ_half` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 1.00 | 1.00 | 0.52 | 0.05 | 0.12 | 0.06 |
+| `BJ` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 1.00 | 1.00 | 0.12 | 0.01 | 0.00 | 0.00 |
+| `PBJ_narrow` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 1.00 | 1.00 | 1.00 | 0.27 | 0.97 | 1.00 |
+| `PBJ_half` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 1.00 | 1.00 | 0.52 | 0.05 | 0.12 | 0.06 |
 | `PBJ_narrow` | ⚠️ 12/12 晚間重測 | [`rf_pbj_narrow_rerun_20261212.csv`](ofdm_interf/results/pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv) | · | · | · | · | · | · | 0.01 | 0.00 |
 | `BJ` | ✅ 12/12 晚間 run_35 | [`rf_sweep_aj_random.csv`](ofdm_interf/results/sweep_aj_random_4qam/rf_sweep_aj_random.csv) | · | · | · | · | 0.15 | 0.00 | · | · |
 | `PBJ_half` | ✅ 12/12 晚間 run_35 | [`rf_sweep_aj_random.csv`](ofdm_interf/results/sweep_aj_random_4qam/rf_sweep_aj_random.csv) | · | · | · | · | 1.00 | 0.01 | · | · |
@@ -133,9 +133,9 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 <!-- BEGIN gen:rf4_sync -->
 | 干擾 | 場次（valid_run） | 資料 | -10 dB | -5 dB | 0 dB | +5 dB | +10 dB | +15 dB | +20 dB | +25 dB |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `BJ` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 0.01 | 0.99 | 0.90 | 0.99 | 1.00 | 1.00 |
-| `PBJ_narrow` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 0.05 | 0.82 | 1.00 | 0.94 | 0.05 | 0.00 |
-| `PBJ_half` | ⚠️ 12/12 下午 run_33（DRIFT） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 0.01 | 0.94 | 0.96 | 0.96 | 0.88 | 0.94 |
+| `BJ` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 0.01 | 0.99 | 0.90 | 0.99 | 1.00 | 1.00 |
+| `PBJ_narrow` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 0.05 | 0.82 | 1.00 | 0.94 | 0.05 | 0.00 |
+| `PBJ_half` | ⚠️ 12/12 下午 run_33（control 不一致） | [`rf_bjpbj.csv`](ofdm_interf/results/bjpbj_4qam/rf_bjpbj.csv) | · | · | 0.01 | 0.94 | 0.96 | 0.96 | 0.88 | 0.94 |
 | `PBJ_narrow` | ⚠️ 12/12 晚間重測 | [`rf_pbj_narrow_rerun_20261212.csv`](ofdm_interf/results/pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv) | · | · | · | · | · | · | 1.00 | 1.00 |
 | `BJ` | ✅ 12/12 晚間 run_35 | [`rf_sweep_aj_random.csv`](ofdm_interf/results/sweep_aj_random_4qam/rf_sweep_aj_random.csv) | · | · | · | · | 1.00 | 1.00 | · | · |
 | `PBJ_half` | ✅ 12/12 晚間 run_35 | [`rf_sweep_aj_random.csv`](ofdm_interf/results/sweep_aj_random_4qam/rf_sweep_aj_random.csv) | · | · | · | · | 1.00 | 0.99 | · | · |
@@ -146,7 +146,7 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 | `Pulse` | ✅ 12/13 run_37 | [`rf_pulse.csv`](ofdm_interf/results/pulse_4qam/rf_pulse.csv) | 0.78 | 0.76 | 0.90 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 <!-- END gen:rf4_sync -->
 
-- 12/12 下午的 `BJ`／`PBJ` 場次（stc，`run_33`）判定為 DRIFT：實測期間 905 MHz 有外部訊號，後段 control 幾乎無法同步（見 2.5），所以這一列只能看趨勢。`BJ`／`PBJ_half` 10、15 dB 在 12/12 晚間以 `run_33` 的 seed 重測（`run_35` 的錨點），`BJ` 10、15 dB 在 12/13 再測一次（`run_37` 的錨點），兩者皆為 ✅ 列。
+- 12/12 下午的 `BJ`／`PBJ` 場次（stc，`run_33`）⚠️：量測後段 905 MHz 出現外部訊號，最後一組 control 幾乎無法同步（見 2.5），後段的點（特別是 `PBJ_narrow` 20、25 dB）受影響；較早的點可看趨勢。`BJ`／`PBJ_half` 10、15 dB 在 12/12 晚間以 `run_33` 的 seed 重測（`run_35` 的錨點），`BJ` 10、15 dB 在 12/13 再測一次（`run_37` 的錨點），兩者皆為 ✅ 列。
 - RF 的干擾只在 OFDM burst 發射期間開啟（與 frame 同步），SIM／REC 的干擾則覆蓋整段接收視窗。
 - `Pulse` −10 dB 與 −5 dB 在發射端觸發了 DAC 防削波 back-off（平均 5.60 dB 與 0.78 dB，OFDM 訊號一起被調低）；其餘各點 back-off 皆為 0 dB。
 
@@ -168,15 +168,15 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 
 正值代表**接收端的實際 SIR 比 nominal 高**。12/12 晚間（liftleaf）約 +4.2～+4.8 dB，12/13（stc）約 +6.7～+7.4 dB；兩次量測的偏移不同，所以不能把一次的偏移套到另一次的資料上。
 
-### 2.5 RF 各場次的 clean control 與有效性（含 16-QAM）
+### 2.5 RF 各場次的 clean control 與一致性檢查（含 16-QAM）
 
 <!-- BEGIN gen:controls -->
-| 場次 | control | sync | BER | FER | MER (dB) | valid_run |
+| 場次 | control | sync | BER | FER | MER (dB) | 一致性檢查 |
 |---|---|---|---|---|---|---|
-| 4-QAM BJ/PBJ（12/12 下午） | `ctrl_pre_4qam` | 0.94 | 5.3e-03 | 0.08 | 15.60 | ⚠️ 否 |
-| 4-QAM BJ/PBJ（12/12 下午） | `ctrl_post_4qam` | 0.01 | 0 | 0.99 | 20.57 | ⚠️ 否 |
-| 4-QAM PBJ_narrow 重測（12/12 晚間） | `ctrl_pre_4qam` | 1.00 | 0 | 0.00 | 22.64 | ⚠️ 否 |
-| 4-QAM PBJ_narrow 重測（12/12 晚間） | `ctrl_post_4qam` | 0.97 | 0 | 0.03 | 22.56 | ⚠️ 否 |
+| 4-QAM BJ/PBJ（12/12 下午） | `ctrl_pre_4qam` | 0.94 | 5.3e-03 | 0.08 | 15.60 | ⚠️ 注意 |
+| 4-QAM BJ/PBJ（12/12 下午） | `ctrl_post_4qam` | 0.01 | 0 | 0.99 | 20.57 | ⚠️ 注意 |
+| 4-QAM PBJ_narrow 重測（12/12 晚間） | `ctrl_pre_4qam` | 1.00 | 0 | 0.00 | 22.64 | ⚠️ 注意 |
+| 4-QAM PBJ_narrow 重測（12/12 晚間） | `ctrl_post_4qam` | 0.97 | 0 | 0.03 | 22.56 | ⚠️ 注意 |
 | 4-QAM Sweep/AJ/Random（12/12 晚間） | `ctrl_pre_4qam` | 1.00 | 0 | 0.00 | 22.09 | ✅ |
 | 4-QAM Sweep/AJ/Random（12/12 晚間） | `ctrl_mid_4qam` | 1.00 | 0 | 0.00 | 22.78 | ✅ |
 | 4-QAM Sweep/AJ/Random（12/12 晚間） | `ctrl_post_4qam` | 1.00 | 0 | 0.00 | 22.39 | ✅ |
@@ -186,10 +186,16 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 | 16-QAM（12/13） | `ctrl_pre_16qam` | 1.00 | 2.7e-05 | 0.13 | 23.52 | ✅ |
 | 16-QAM（12/13） | `ctrl_mid_16qam` | 1.00 | 3.7e-05 | 0.13 | 23.40 | ✅ |
 | 16-QAM（12/13） | `ctrl_post_16qam` | 1.00 | 2.7e-05 | 0.10 | 23.60 | ✅ |
+| 16-QAM 補錄（12/22） | `ctrl_pre_AJ_16qam` | 1.00 | 1.2e-04 | 0.20 | 20.92 | ⚠️ 注意 |
+| 16-QAM 補錄（12/22） | `ctrl_post_AJ_16qam` | 0.99 | 6.3e-05 | 0.21 | 20.83 | ⚠️ 注意 |
+| 16-QAM 補錄（12/22） | `ctrl_pre_PBJ_half_16qam` | 1.00 | 2.4e-04 | 0.19 | 20.44 | ⚠️ 注意 |
+| 16-QAM 補錄（12/22） | `ctrl_post_PBJ_half_16qam` | 0.98 | 8.0e-05 | 0.29 | 20.62 | ⚠️ 注意 |
+| 16-QAM 補錄（12/22） | `ctrl_pre_Random_16qam` | 0.99 | 5.3e-05 | 0.17 | 21.20 | ⚠️ 注意 |
+| 16-QAM 補錄（12/22） | `ctrl_post_Random_16qam` | 1.00 | 8.0e-05 | 0.26 | 20.94 | ⚠️ 注意 |
 <!-- END gen:controls -->
 
-- 12/12 下午：`ctrl_post` 幾乎無法同步（905 MHz 外部訊號），因此整場 `valid_run = false`。
-- 12/12 晚間 PBJ_narrow 重測：兩組 control 的 MER 只差 0.08 dB，但 `ctrl_post` 有 3 個 frame 沒解出（FER 0.03 > 0.01），依規則仍判定為 `false`；兩個量測點本身 sync 100%。
+- 12/12 下午：`ctrl_post` 幾乎無法同步（905 MHz 外部訊號），一致性檢查沒過。
+- 12/12 晚間 PBJ_narrow 重測：兩組 control 的 MER 只差 0.08 dB，但 `ctrl_post` 有 3 個 frame 沒解出（FER 0.03 > 0.01），所以一致性檢查依規則沒過；兩個量測點本身 sync 100%，資料可以使用。
 
 ---
 
@@ -223,28 +229,36 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 | `Pulse` | 1.1e-01 | 6.0e-02 | 2.3e-02 | 6.5e-03 | 5.6e-04 | 7.4e-05 | 4.6e-05 |
 <!-- END gen:rec16 -->
 
-### 3.3 RF（`practical` BER 與 FER，nominal SIR，stc，2026-12-13，`valid_run = true`）
+### 3.3 RF（`practical` BER 與 FER，nominal SIR；stc：四種干擾 12/13，`PBJ_half`／`AJ`／`Random` 12/22 補錄）
 
 <!-- BEGIN gen:rf16 -->
-| 干擾 | 0 dB | +5 dB | +10 dB | +15 dB | +20 dB |
-|---|---|---|---|---|---|
-| `BJ` | · | 6.8e-02<br>FER 1.00 | 8.0e-03<br>FER 1.00 | 3.1e-04<br>FER 0.78 | 6.9e-05<br>FER 0.20 |
-| `PBJ_narrow` | · | 4.1e-02<br>FER 1.00 | 2.1e-02<br>FER 1.00 | 6.4e-03<br>FER 1.00 | 6.3e-04<br>FER 1.00 |
-| `Sweep` | · | 5.6e-02<br>FER 1.00 | 2.0e-02<br>FER 1.00 | 4.4e-03<br>FER 1.00 | 2.3e-04<br>FER 0.95 |
-| `Pulse` | 1.7e-02<br>FER 1.00 | 8.9e-03<br>FER 1.00 | 2.5e-04<br>FER 0.91 | 5.8e-05<br>FER 0.18 | · |
+| 干擾 | 錄製日 | 0 dB | +5 dB | +10 dB | +15 dB | +20 dB |
+|---|---|---|---|---|---|---|
+| `BJ` | 12/13 | · | 6.8e-02<br>FER 1.00 | 8.0e-03<br>FER 1.00 | 3.1e-04<br>FER 0.78 | 6.9e-05<br>FER 0.20 |
+| `PBJ_narrow` | 12/13 | · | 4.1e-02<br>FER 1.00 | 2.1e-02<br>FER 1.00 | 6.4e-03<br>FER 1.00 | 6.3e-04<br>FER 1.00 |
+| `PBJ_half` | 12/22 | · | 1.2e-01<br>FER 1.00 | 5.7e-02<br>FER 1.00 | 1.4e-02<br>FER 1.00 | 6.6e-03<br>FER 1.00 |
+| `Sweep` | 12/13 | · | 5.6e-02<br>FER 1.00 | 2.0e-02<br>FER 1.00 | 4.4e-03<br>FER 1.00 | 2.3e-04<br>FER 0.95 |
+| `AJ` | 12/22 | · | 1.2e-01<br>FER 1.00 | 5.7e-02<br>FER 1.00 | 2.4e-02<br>FER 1.00 | 1.5e-03<br>FER 1.00 |
+| `Random` | 12/22 | · | 1.4e-01<br>FER 1.00 | 6.0e-02<br>FER 1.00 | 1.0e-02<br>FER 1.00 | 1.1e-03<br>FER 0.99 |
+| `Pulse` | 12/13 | 1.7e-02<br>FER 1.00 | 8.9e-03<br>FER 1.00 | 2.5e-04<br>FER 0.91 | 5.8e-05<br>FER 0.18 | · |
+
+資料：[`rf_16qam_all7.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7.csv)
 <!-- END gen:rf16 -->
 
-`PBJ_half`、`AJ`、`Random` 的 16-QAM RF 尚未錄製（工具：`run_39_16qam_one`，評估：`run_39c_16qam_all7_rf_eval`）。16-QAM 的 clean control 本身 FER 約 0.10–0.13（見 2.5），所以高 SIR 時 FER 不會降到 0。
+**⚠️ 注意：兩個錄製日的連線條件不同。** `BJ`／`PBJ_narrow`／`Sweep`／`Pulse` 是 12/13 錄的（當天 3 組 control 一致，MER 23.4–23.6 dB），`PBJ_half`／`AJ`／`Random` 是 12/22 補錄的（當天 6 組 control 彼此一致，MER 20.4–21.2 dB、相差 0.76 dB，最低 sync 98.0%）。12/22 的乾淨連線比 12/13 低約 2.5–3 dB，所以 `run_39c` 把兩天合在一起評估時，control 的 MER 差 3.2 dB、超過 1 dB 的門檻，`rf_16qam_all7.csv` 因此標成 `valid_run = false`。這**不代表資料有錯**，而是提醒：**同一天內的干擾可以直接比較；跨日期（例如 12/22 的 `AJ` 對 12/13 的 `BJ`）在同一個 nominal SIR 下比大小時，要考慮 12/22 的連線本來就比較差**。另外 stc 把 `run_39_16qam_one` 開始前的 control 檢查門檻由 sync 99% 放寬到 98.5%。16-QAM 的 clean control 本身 FER 約 0.10–0.29（見 2.5），所以高 SIR 時 FER 不會降到 0。四種干擾、只含 12/13 的原始評估見 [`rf_16qam.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam.csv)。
 
-### 3.4 16-QAM RF 接收端實際 SIR
+### 3.4 16-QAM RF 接收端實際 SIR（七種干擾，`run_39c`）
 
 <!-- BEGIN gen:offset16 -->
 | 干擾 | 中位數偏移 | 各點（nominal SIR: 偏移 dB） | 資料 |
 |---|---|---|---|
-| `BJ` | +7.06 dB | +5: 7.06, +10: 7.06, +15: 6.20 | [`rf_16qam_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_sir_offset.csv) |
-| `PBJ_narrow` | +10.41 dB | +10: 14.21, +15: 6.61 | [`rf_16qam_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_sir_offset.csv) |
-| `Pulse` | +5.17 dB | 0: 8.96, +5: 1.39 | [`rf_16qam_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_sir_offset.csv) |
-| `Sweep` | +6.86 dB | +10: 7.54, +15: 6.18 | [`rf_16qam_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_sir_offset.csv) |
+| `AJ` | -0.41 dB | +10: 2.45, +15: -3.26 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
+| `BJ` | +7.36 dB | +5: 7.15, +10: 7.40, +15: 7.36 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
+| `PBJ_half` | +2.53 dB | +10: 2.92, +15: 2.15 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
+| `PBJ_narrow` | +11.00 dB | +10: 14.45, +15: 7.56 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
+| `Pulse` | +5.54 dB | 0: 9.32, +5: 1.75 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
+| `Random` | +4.35 dB | +10: 4.35, +15: 4.39, +20: 1.87 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
+| `Sweep` | +7.44 dB | +10: 7.80, +15: 7.08 | [`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv) |
 <!-- END gen:offset16 -->
 
 `PBJ_narrow` 與 `Pulse` 各點的偏移分散較大（見上表）；stc 的紀錄指出 `PBJ_narrow` 10 dB 的 REC 端第 100 frame 有一個 MER −18.86 dB 的異常 frame，會拉高該點的偏移估計。
@@ -265,7 +279,7 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 <!-- BEGIN gen:gates -->
 | H0（不發射） | 資料 | 結果 | RX 30 blocks |
 |---|---|---|---|
-| 最新一次（stc，2026-12-13） | [`hw_check.csv`](ofdm_interf/results/gates/hw_check.csv) | ✅ PASS | 30 valid, 0 empty, 0 overflow, noise rms 8.93e-05, peak 3.97e-04 |
+| 最新一次（stc 2026-12-22） | [`hw_check.csv`](ofdm_interf/results/gates/hw_check.csv) | ✅ PASS | 30 valid, 0 empty, 0 overflow, noise rms 9.76e-05, peak 8.29e-04 |
 | 2026-12-12 晚間（liftleaf） | [`hw_check_rerun_20261212.csv`](ofdm_interf/results/gates/hw_check_rerun_20261212.csv) | ✅ PASS | 30 valid, 0 empty, 0 overflow, noise rms 8.61e-05, peak 3.82e-04 |
 
 | G4 checksum 清單 | 資料 | 檔案數 | 大小 | bit-exact 重播 |
@@ -275,7 +289,8 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 | PBJ_narrow 重測 | [`capture_checksums_rf_20261212.csv`](ofdm_interf/results/pbj_narrow_rerun_4qam/capture_checksums_rf_20261212.csv) | 4 | 80 MB | （只有 SHA-256） |
 | Sweep/AJ/Random RF | [`capture_checksums_rf_20261212.csv`](ofdm_interf/results/sweep_aj_random_4qam/capture_checksums_rf_20261212.csv) | 25 | 498 MB | （只有 SHA-256） |
 | Pulse RF | [`capture_checksums_rf_pulse_20261213.csv`](ofdm_interf/results/pulse_4qam/capture_checksums_rf_pulse_20261213.csv) | 13 | 283 MB | 13/13 |
-| 16-QAM RF | [`capture_checksums_rf_16qam_20261213.csv`](ofdm_interf/results/all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv) | 19 | 423 MB | 19/19 |
+| 16-QAM RF（12/13） | [`capture_checksums_rf_16qam_20261213.csv`](ofdm_interf/results/all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv) | 19 | 423 MB | 19/19 |
+| 16-QAM RF 七種（12/13 + 12/22） | [`capture_checksums_rf_16qam_all7_20261222.csv`](ofdm_interf/results/all_jammers_16qam/capture_checksums_rf_16qam_all7_20261222.csv) | 37 | 811 MB | 37/37 |
 <!-- END gen:gates -->
 
 資料：<!-- BEGIN gen:csv:gates -->
@@ -287,7 +302,7 @@ FER（frame 錯誤率；沒有同步的 frame 也算錯）：
 - **干擾定義**（`common/bjpbj_scenarios.m`）：`BJ` 全頻帶雜訊；`PBJ_narrow` 100 kHz、中心 +218.75 kHz（約 7 個 data tone，不碰 pilot）；`PBJ_half` 整個負半頻帶（24 個 data tone，蓋住 −21、−7 兩個 pilot）。
 - **SIM**（`run_22`，Ethan 12/11 首次產生；12/12 與 12/22 重跑，數值完全相同）：SIR −5:5:25 dB、200 frames/點、seed0 2200、SNR 30 dB／CFO 0（尚無 baseline 時的預設值）。
 - **REC**（`run_23`）：stc 12/12 下午 100 frames；liftleaf 12/12 晚間 99 frames（`rec_bjpbj_rerun_20261212.csv`）。
-- **RF**（`run_33` 擷取、`run_34` 評估，stc 12/12 下午）：20 個 session（18 個干擾點 + 前後 control），`valid_run = false`（DRIFT，見 2.5）。
+- **RF**（`run_33` 擷取、`run_34` 評估，stc 12/12 下午）：20 個 session（18 個干擾點 + 前後 control）；⚠️ 一致性檢查沒過（量測後段有 905 MHz 外部訊號，見 2.3、2.5）。
 - **圖**：`run_22`／`run_23`／`run_34` 的圖只顯示、沒有存檔，所以這個實驗沒有已提交的圖（待辦見 README 第 6 節）。
 - **原始擷取**：`data/bjpbj_4qam/`（在 stc 的電腦上，尚未整理）。
 
@@ -643,11 +658,11 @@ RF 圖（`run_38`，含接收 SIR 平移與等平均功率下 Pulse vs BJ）：
 ### 4.7 `all_jammers_16qam`：16-QAM 七種干擾（stc 12/13；SIM 為 Ethan 12/15）
 
 - **SIM**（`run_29b`）：100 frames、16-QAM 實測 baseline（SNR 31.9 dB）。**REC**（`run_29`）：100 frames，並與 4-QAM REC 同圖比較。
-- **RF**（`run_39` 擷取、`run_39b` 評估）：19 個 session（`BJ`／`PBJ_narrow`／`Sweep` 5–20 dB、`Pulse` 0–15 dB、3 組 control），`valid_run = true`，19/19 G4 PASS；`Sweep` +20 dB 第一次遇到 905 MHz 外部訊號而中止，之後以 `resume` 補錄（見 `session_log_aborted_*.csv`）。
+- **RF**：12/13 以 `run_39` 錄 19 個 session（`BJ`／`PBJ_narrow`／`Sweep` 5–20 dB、`Pulse` 0–15 dB、3 組 control），`run_39b` 評估，一致性檢查通過，19/19 G4 PASS；`Sweep` +20 dB 第一次遇到 905 MHz 外部訊號而中止，之後以 `resume` 補錄（見 `session_log_aborted_*.csv`）。12/22 以 `run_39_16qam_one` 補錄 `PBJ_half`／`AJ`／`Random`（各 5–20 dB 加前後 control，共 18 個 session），`run_39c` 把七種干擾一起評估，37/37 G4 PASS；跨日期比較的注意事項見 3.3。
 - **原始擷取**：`data/all_jammers_16qam/`（在 stc 的電腦上，尚未整理）。
 
 資料：<!-- BEGIN gen:csv:all_jammers_16qam -->
-[`capture_checksums_rf_16qam_20261213.csv`](ofdm_interf/results/all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv)、[`rec_16qam.csv`](ofdm_interf/results/all_jammers_16qam/rec_16qam.csv)、[`rf_16qam.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam.csv)、[`rf_16qam_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_sir_offset.csv)、[`sim_16qam.csv`](ofdm_interf/results/all_jammers_16qam/sim_16qam.csv)
+[`capture_checksums_rf_16qam_20261213.csv`](ofdm_interf/results/all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv)、[`capture_checksums_rf_16qam_all7_20261222.csv`](ofdm_interf/results/all_jammers_16qam/capture_checksums_rf_16qam_all7_20261222.csv)、[`rec_16qam.csv`](ofdm_interf/results/all_jammers_16qam/rec_16qam.csv)、[`rf_16qam.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam.csv)、[`rf_16qam_all7.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7.csv)、[`rf_16qam_all7_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_all7_sir_offset.csv)、[`rf_16qam_sir_offset.csv`](ofdm_interf/results/all_jammers_16qam/rf_16qam_sir_offset.csv)、[`sim_16qam.csv`](ofdm_interf/results/all_jammers_16qam/sim_16qam.csv)
 <!-- END gen:csv:all_jammers_16qam -->
 
 SIM 圖（`run_29b`）：
@@ -742,10 +757,32 @@ RF 圖（`run_39b`）：
 </details>
 <!-- END gen:figs:all_jammers_16qam/figures/rf -->
 
-七種干擾的 16-QAM RF 評估（`run_39c`，資料錄完後才會有圖）：
+七種干擾的 16-QAM RF 評估圖（`run_39c`，12/13 + 12/22）：
 
 <!-- BEGIN gen:figs:all_jammers_16qam/figures/rf_all7 -->
-_（此資料夾目前沒有圖）_
+<details><summary>5 張圖：<code>results/all_jammers_16qam/figures/rf_all7/</code></summary>
+
+**01_RF_16QAM_BER_vs_nominal_SIR.png**
+
+![01_RF_16QAM_BER_vs_nominal_SIR.png](ofdm_interf/results/all_jammers_16qam/figures/rf_all7/01_RF_16QAM_BER_vs_nominal_SIR.png)
+
+**02_RF_16QAM_vs_REC_16QAM_est_RX_SIR.png**
+
+![02_RF_16QAM_vs_REC_16QAM_est_RX_SIR.png](ofdm_interf/results/all_jammers_16qam/figures/rf_all7/02_RF_16QAM_vs_REC_16QAM_est_RX_SIR.png)
+
+**03_RF_16QAM_Sync_practical.png**
+
+![03_RF_16QAM_Sync_practical.png](ofdm_interf/results/all_jammers_16qam/figures/rf_all7/03_RF_16QAM_Sync_practical.png)
+
+**04_RF_16QAM_vs_4QAM_BER_nominal.png**
+
+![04_RF_16QAM_vs_4QAM_BER_nominal.png](ofdm_interf/results/all_jammers_16qam/figures/rf_all7/04_RF_16QAM_vs_4QAM_BER_nominal.png)
+
+**05_RF_16QAM_Pulse_vs_BJ_frame_avg_SIR.png**
+
+![05_RF_16QAM_Pulse_vs_BJ_frame_avg_SIR.png](ofdm_interf/results/all_jammers_16qam/figures/rf_all7/05_RF_16QAM_Pulse_vs_BJ_frame_avg_SIR.png)
+
+</details>
 <!-- END gen:figs:all_jammers_16qam/figures/rf_all7 -->
 
 ### 4.8 `ofdm_im`：OFDM with Index Modulation（SIM，stc，12/15）
@@ -811,12 +848,26 @@ _（此資料夾目前沒有圖）_
 | `Pulse` | 6.6e-03 / 8.3e-04 | 6.6e-03 / 6.1e-04 | 1.1e-02 / 1.2e-03 |
 <!-- END gen:im_lab5 -->
 
+- **Subcarrier interleaving**（`run_52`，stc 12/22，60 frames/點）：OFDM-IM 預設把相鄰 4 個 subcarrier 當一個 subblock；`im_perm` 把 subblock 打散到整個頻帶（`IM.interleave = true` 才啟用，預設關閉，所以前面的結果不變）。比較 Classical 4-QAM、OFDM-IM (4,3) 連續分組、(4,3) 交錯、(4,2) 8-PSK 交錯，兩種通道、七種干擾，結果在 `sim_ofdm_im_interleave.csv` 與 `IL_*` 圖。
+
 資料：<!-- BEGIN gen:csv:ofdm_im -->
-[`sim_ofdm_im_kaplan.csv`](ofdm_interf/results/ofdm_im/sim_ofdm_im_kaplan.csv)、[`sim_ofdm_im_vs_lab5.csv`](ofdm_interf/results/ofdm_im/sim_ofdm_im_vs_lab5.csv)
+[`sim_ofdm_im_interleave.csv`](ofdm_interf/results/ofdm_im/sim_ofdm_im_interleave.csv)、[`sim_ofdm_im_kaplan.csv`](ofdm_interf/results/ofdm_im/sim_ofdm_im_kaplan.csv)、[`sim_ofdm_im_vs_lab5.csv`](ofdm_interf/results/ofdm_im/sim_ofdm_im_vs_lab5.csv)
 <!-- END gen:csv:ofdm_im -->
 
 <!-- BEGIN gen:figs:ofdm_im/figures/sim -->
-<details><summary>7 張圖：<code>results/ofdm_im/figures/sim/</code></summary>
+<details><summary>10 張圖：<code>results/ofdm_im/figures/sim/</code></summary>
+
+**IL_01_AWGN_interleave.png**
+
+![IL_01_AWGN_interleave.png](ofdm_interf/results/ofdm_im/figures/sim/IL_01_AWGN_interleave.png)
+
+**IL_02_TDL_interleave_narrowband.png**
+
+![IL_02_TDL_interleave_narrowband.png](ofdm_interf/results/ofdm_im/figures/sim/IL_02_TDL_interleave_narrowband.png)
+
+**IL_03_TDL_interleave_wideband.png**
+
+![IL_03_TDL_interleave_wideband.png](ofdm_interf/results/ofdm_im/figures/sim/IL_03_TDL_interleave_wideband.png)
 
 **Kaplan_01_Fig2_BJ_vs_SNR.png**
 
@@ -919,7 +970,7 @@ _（此資料夾目前沒有圖）_
 <!-- BEGIN gen:data -->
 | 資料夾 | 擷取檔清單 | session log |
 |---|---|---|
-| `data/all_jammers_16qam/` | 尚無 MANIFEST（擷取檔在其他電腦，尚未執行 `capture_manifest.py`） | [`session_log_20261213_153453.csv`](ofdm_interf/data/all_jammers_16qam/session_log_20261213_153453.csv)<br>[`session_log_20261213_155323.csv`](ofdm_interf/data/all_jammers_16qam/session_log_20261213_155323.csv)<br>[`session_log_aborted_20261213_152925.csv`](ofdm_interf/data/all_jammers_16qam/session_log_aborted_20261213_152925.csv) |
+| `data/all_jammers_16qam/` | 尚無 MANIFEST（擷取檔在其他電腦，尚未執行 `capture_manifest.py`） | [`session_log_20261213_153453.csv`](ofdm_interf/data/all_jammers_16qam/session_log_20261213_153453.csv)<br>[`session_log_20261213_155323.csv`](ofdm_interf/data/all_jammers_16qam/session_log_20261213_155323.csv)<br>[`session_log_AJ_20261222_114555.csv`](ofdm_interf/data/all_jammers_16qam/session_log_AJ_20261222_114555.csv)<br>[`session_log_AJ_20261222_120538.csv`](ofdm_interf/data/all_jammers_16qam/session_log_AJ_20261222_120538.csv)<br>[`session_log_PBJ_half_20261222_113432.csv`](ofdm_interf/data/all_jammers_16qam/session_log_PBJ_half_20261222_113432.csv)<br>[`session_log_Random_20261222_120227.csv`](ofdm_interf/data/all_jammers_16qam/session_log_Random_20261222_120227.csv)<br>[`session_log_aborted_20261213_152925.csv`](ofdm_interf/data/all_jammers_16qam/session_log_aborted_20261213_152925.csv) |
 | `data/clean/` | [`MANIFEST.csv`](ofdm_interf/data/clean/MANIFEST.csv)：4 檔，80 MB，SHA-256 與記錄相符 4/4 | — |
 | `data/pbj_narrow_rerun_4qam/` | [`MANIFEST.csv`](ofdm_interf/data/pbj_narrow_rerun_4qam/MANIFEST.csv)：4 檔，80 MB，SHA-256 與記錄相符 4/4 | — |
 | `data/pulse_4qam/` | 尚無 MANIFEST（擷取檔在其他電腦，尚未執行 `capture_manifest.py`） | [`session_log_20261213_141548.csv`](ofdm_interf/data/pulse_4qam/session_log_20261213_141548.csv) |
@@ -934,7 +985,7 @@ _（此資料夾目前沒有圖）_
 
 ## 6. 注意事項與尚缺的實驗
 
-- **尚未有有效 RF 曲線的部分**：4-QAM `BJ`／`PBJ` 全 SIR（目前只有 DRIFT 場次與 10／15 dB 錨點、PBJ_narrow 20／25 dB 重測）；16-QAM `PBJ_half`／`AJ`／`Random`；OFDM-IM 尚未上機。
+- **RF 還缺的部分**：4-QAM `BJ`／`PBJ` 全 SIR 一致性檢查通過的場次（目前有 12/12 下午 ⚠️ 的整組、10／15 dB 錨點與 PBJ_narrow 20／25 dB 重測）；OFDM-IM 尚未上機。16-QAM 七種干擾已全部錄完，但分兩天錄製，跨日期比較請看 3.3 的注意事項。
 - **RF 的 SIR 是 nominal**：接收端實際 SIR 較高，且每次架設不同（2.4、3.4）；比較 RF 與 SIM／REC 時請用估計的接收 SIR，或只比較同一場次內的相對結果。
 - **未調查的異常**：4-QAM clean 19:53 與 `AJ` 25 dB 各有 1 個 frame 大量錯誤；12/12 晚間 REC `PBJ_half` 0 dB 的 MER 為 −30 dB（下午 −9.1 dB，BER 相同）；`Sweep`／`Random` 10 dB 的接收 SIR 偏移估計偏高。
 - **可重現性**：已提交的 `sim_bjpbj.csv` 與 `sim_sweep_aj_random.csv` 是在沒有 `rf_baseline.mat` 時產生的（SNR 30 dB／CFO 0）；`rf_baseline.mat` 存在時重跑會改用實測 SNR／CFO。其他待辦見 README 第 6 節。
