@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""results_md.py - refresh the generated tables and figure galleries in RESULTS.md.
+
+Standard library only. Run from anywhere after new results are committed:
+
+    python3 ofdm_interf/tools/results_md.py            # rewrite the generated blocks of RESULTS.md
+    python3 ofdm_interf/tools/results_md.py --check    # exit 1 if RESULTS.md is out of date
+
+RESULTS.md holds hand-written text plus blocks like
+
+    <!-- BEGIN gen:sim4 -->
+    ... generated, do not edit by hand ...
+    <!-- END gen:sim4 -->
+
+Only the text between BEGIN and END is replaced; everything else in RESULTS.md is left untouched.
+Every number comes from ofdm_interf/results/<experiment>/*.csv; every figure from results/<experiment>/figures/.
+"""
+import argparse
+import csv
+import math
+import os
+import re
+import statistics
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repository root
+RES = os.path.join(ROOT, 'ofdm_interf', 'results')
+DATA = os.path.join(ROOT, 'ofdm_interf', 'data')
+DOC = os.path.join(ROOT, 'RESULTS.md')
+JAM7 = ['BJ', 'PBJ_narrow', 'PBJ_half', 'Sweep', 'AJ', 'Random', 'Pulse']
+
+
+# ----------------------------------------------------------------------------------------------- helpers
+def load(rel):
+    p = os.path.join(RES, rel)
+    if not os.path.exists(p):
+        return []
+    with open(p, newline='', encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return math.nan
+
+
+def fmt_ber(x):
+    v = num(x)
+    if math.isnan(v):
+        return '—'
+    return '0' if v == 0 else f'{v:.1e}'
+
+
+def fmt_rate(x):
+    v = num(x)
+    return '—' if math.isnan(v) else f'{v:.2f}'
+
+
+def sir_key(r):
+    s = r.get('sir_db', '')
+    return None if s in ('Inf', 'inf', '') else num(s)
+
+
+def sir_label(s):
+    return f'{s:+g}'.replace('+0', '0')
+
+
+def table(header, rows):
+    out = ['| ' + ' | '.join(header) + ' |', '|' + '|'.join('---' for _ in header) + '|']
+    out += ['| ' + ' | '.join(str(c) for c in r) + ' |' for r in rows]
+    return '\n'.join(out)
+
+
+def link(rel, text=None):
+    path = os.path.join('ofdm_interf', 'results', rel)
+    return f'[`{text or os.path.basename(rel)}`]({path})'
+
+
+def pivot(rows, mode, value, names, fmt=fmt_ber, extra=None):
+    """rows of one result table -> {name: {sir: formatted value}}, sorted SIR list."""
+    R = [r for r in rows if r.get('rx_mode') == mode and sir_key(r) is not None]
+    sirs = sorted({sir_key(r) for r in R})
+    grid = {}
+    for n in names:
+        cells = {sir_key(r): fmt(r[value]) for r in R if r['intf_type'] == n}
+        if cells:
+            grid[n] = cells
+    return grid, sirs
+
+
+def grid_rows(grid, sirs, label=lambda n: f'`{n}`', lead=None):
+    rows = []
+    for n, cells in grid.items():
+        rows.append([label(n)] + (lead(n) if lead else []) + [cells.get(s, '·') for s in sirs])
+    return rows
+
+
+# ------------------------------------------------------------------------------------------- blocks
+def b_coverage():
+    def have(rel, j):
+        return any(r['intf_type'] == j for r in load(rel))
+
+    def rf_cell(sources, j):
+        parts = []
+        for rel, tag in sources:
+            R = [r for r in load(rel) if r['intf_type'] == j and r.get('rx_mode') == 'practical']
+            if not R:
+                continue
+            sirs = sorted({sir_key(r) for r in R})
+            ok = all(r.get('valid_run') in ('1', 'true', 'True') for r in R)
+            rng = ', '.join(sir_label(s) for s in sirs) if len(sirs) <= 2 else f'{sir_label(sirs[0])}…{sir_label(sirs[-1])}'
+            parts.append(f'{"✅" if ok else "⚠️"} {rng} dB{tag}')
+        return '<br>'.join(parts) if parts else '—'
+
+    rf4 = [('bjpbj_4qam/rf_bjpbj.csv', '（12/12 下午，DRIFT）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '（12/12 晚間重測）'),
+           ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '（12/13）')]
+    sim4 = ['bjpbj_4qam/sim_bjpbj.csv', 'sweep_aj_random_4qam/sim_sweep_aj_random.csv', 'pulse_4qam/sim_pulse.csv']
+    rec4 = ['bjpbj_4qam/rec_bjpbj.csv', 'sweep_aj_random_4qam/rec_sweep_aj_random.csv', 'pulse_4qam/rec_pulse.csv']
+    rows = []
+    for j in JAM7:
+        rows.append([f'`{j}`',
+                     '✅' if any(have(p, j) for p in sim4) else '—',
+                     '✅' if any(have(p, j) for p in rec4) else '—',
+                     rf_cell(rf4, j),
+                     '✅' if have('all_jammers_16qam/sim_16qam.csv', j) else '—',
+                     '✅' if have('all_jammers_16qam/rec_16qam.csv', j) else '—',
+                     rf_cell([('all_jammers_16qam/rf_16qam.csv', '（12/13）')], j),
+                     '✅' if any(r['intf_type'] == j for r in load('ofdm_im/sim_ofdm_im_vs_lab5.csv')) else '—'])
+    return table(['干擾', '4-QAM SIM', '4-QAM REC', '4-QAM RF', '16-QAM SIM', '16-QAM REC', '16-QAM RF', 'OFDM-IM SIM'], rows)
+
+
+def b_sim4():
+    srcs = [('bjpbj_4qam/sim_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half']),
+            ('sweep_aj_random_4qam/sim_sweep_aj_random.csv', ['Sweep', 'AJ', 'Random']),
+            ('pulse_4qam/sim_pulse.csv', ['Pulse'])]
+    allsirs, parts = set(), []
+    for rel, names in srcs:
+        R = load(rel)
+        g, s = pivot(R, 'genie_timing', 'ber', names)
+        snr = num(R[0]['snr_db']) if R else math.nan
+        parts.append((rel, g, snr, R[0].get('op_source', '') if R else ''))
+        allsirs |= set(s)
+    sirs = sorted(allsirs)
+    rows = []
+    for rel, g, snr, op in parts:
+        for n, cells in g.items():
+            rows.append([f'`{n}`', f'{snr:.1f} dB（{"預設" if "default" in op else "實測 baseline"}）', link(rel)] + [cells.get(s, '·') for s in sirs])
+    return table(['干擾', 'SNR', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+
+
+def b_sync4():
+    srcs = [('bjpbj_4qam/sim_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half']),
+            ('sweep_aj_random_4qam/sim_sweep_aj_random.csv', ['Sweep', 'AJ', 'Random']), ('pulse_4qam/sim_pulse.csv', ['Pulse'])]
+    allsirs, grids = set(), []
+    for rel, names in srcs:
+        g, s = pivot(load(rel), 'practical', 'sync_rate', names, fmt=fmt_rate)
+        grids.append(g); allsirs |= set(s)
+    sirs = sorted(allsirs)
+    rows = [r for g in grids for r in grid_rows(g, sirs)]
+    return table(['干擾'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+
+
+def b_rec4():
+    srcs = [('bjpbj_4qam/rec_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half']),
+            ('sweep_aj_random_4qam/rec_sweep_aj_random.csv', ['Sweep', 'AJ', 'Random']), ('pulse_4qam/rec_pulse.csv', ['Pulse'])]
+    allsirs, parts = set(), []
+    for rel, names in srcs:
+        R = load(rel)
+        g, s = pivot(R, 'genie_timing', 'ber', names)
+        clean = [r for r in R if r['intf_type'] == 'none' and r['rx_mode'] == 'genie_timing']
+        mer = f'{num(clean[0]["mer_db"]):.1f} dB' if clean else '—'
+        parts.append((rel, g, R[0]['n_frames'] if R else '', mer)); allsirs |= set(s)
+    sirs = sorted(allsirs)
+    rows = []
+    for rel, g, nf, mer in parts:
+        for n, cells in g.items():
+            rows.append([f'`{n}`', nf, mer, link(rel)] + [cells.get(s, '·') for s in sirs])
+    return table(['干擾', 'frames', '乾淨 MER', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+
+
+RF4 = [('bjpbj_4qam/rf_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half'], '12/12 下午 run_33（DRIFT）'),
+       ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', ['PBJ_narrow'], '12/12 晚間重測'),
+       ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', ['BJ', 'PBJ_half', 'Sweep', 'AJ', 'Random'], '12/12 晚間 run_35'),
+       ('pulse_4qam/rf_pulse.csv', ['BJ', 'Pulse'], '12/13 run_37')]
+
+
+def _rf(srcs, value, fmt):
+    allsirs, parts = set(), []
+    for rel, names, tag in srcs:
+        R = load(rel)
+        g, s = pivot(R, 'practical', value, names, fmt=fmt)
+        ok = all(r.get('valid_run') in ('1', 'true', 'True') for r in R) if R else False
+        parts.append((rel, g, tag, ok)); allsirs |= set(s)
+    sirs = sorted(allsirs)
+    rows = []
+    for rel, g, tag, ok in parts:
+        for n, cells in g.items():
+            rows.append([f'`{n}`', f'{"✅" if ok else "⚠️"} {tag}', link(rel)] + [cells.get(s, '·') for s in sirs])
+    return table(['干擾', '場次（valid_run）', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+
+
+def b_rf4_ber():
+    return _rf(RF4, 'ber', fmt_ber)
+
+
+def b_rf4_fer():
+    return _rf(RF4, 'fer', fmt_rate)
+
+
+def b_rf4_sync():
+    return _rf(RF4, 'sync_rate', fmt_rate)
+
+
+def _offsets(rels):
+    rows = []
+    for rel in rels:
+        used = {}
+        for r in load(rel):
+            if r.get('used') in ('1', 'true', 'True') and not math.isnan(num(r.get('offset_db'))):
+                used.setdefault(r['scenario'], []).append((num(r['sir_nominal_db']), num(r['offset_db'])))
+        for sc, v in used.items():
+            off = [o for _, o in v]
+            pts = ', '.join(f'{sir_label(s)}: {o:.2f}' for s, o in sorted(v))
+            rows.append([f'`{sc}`', f'{statistics.median(off):+.2f} dB', pts, link(rel)])
+    return table(['干擾', '中位數偏移', '各點（nominal SIR: 偏移 dB）', '資料'], rows)
+
+
+def b_offset4():
+    return _offsets(['sweep_aj_random_4qam/rf_sweep_aj_random_sir_offset.csv', 'pulse_4qam/rf_pulse_sir_offset.csv'])
+
+
+def b_offset16():
+    return _offsets(['all_jammers_16qam/rf_16qam_sir_offset.csv'])
+
+
+def b_controls():
+    srcs = [('bjpbj_4qam/rf_bjpbj.csv', '4-QAM BJ/PBJ（12/12 下午）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '4-QAM PBJ_narrow 重測（12/12 晚間）'),
+            ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '4-QAM Sweep/AJ/Random（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '4-QAM Pulse（12/13）'),
+            ('all_jammers_16qam/rf_16qam.csv', '16-QAM（12/13）')]
+    rows = []
+    for rel, tag in srcs:
+        for r in load(rel):
+            if r['intf_type'] == 'none' and r['rx_mode'] == 'practical':
+                rows.append([tag, f'`{r["label"]}`', fmt_rate(r['sync_rate']), fmt_ber(r['ber']), fmt_rate(r['fer']), f'{num(r["mer_db"]):.2f}',
+                             '✅' if r.get('valid_run') in ('1', 'true', 'True') else '⚠️ 否'])
+    order = {'ctrl_pre': 0, 'ctrl_mid': 1, 'ctrl_post': 2}
+    rows.sort(key=lambda x: ([s for _, s in srcs].index(x[0]) if x[0] in [s for _, s in srcs] else 9,
+                             order.get(re.sub(r'_\d+qam', '', x[1].strip('`')), 9)))
+    return table(['場次', 'control', 'sync', 'BER', 'FER', 'MER (dB)', 'valid_run'], rows)
+
+
+def b_sim16():
+    R = load('all_jammers_16qam/sim_16qam.csv')
+    g, s = pivot(R, 'genie_timing', 'ber', JAM7)
+    return table(['干擾'] + [f'{sir_label(x)} dB' for x in s], grid_rows(g, s))
+
+
+def b_rec16():
+    R = load('all_jammers_16qam/rec_16qam.csv')
+    g, s = pivot(R, 'genie_timing', 'ber', JAM7)
+    return table(['干擾'] + [f'{sir_label(x)} dB' for x in s], grid_rows(g, s))
+
+
+def b_rf16():
+    R = load('all_jammers_16qam/rf_16qam.csv')
+    g, s = pivot(R, 'practical', 'ber', JAM7)
+    f, _ = pivot(R, 'practical', 'fer', JAM7, fmt=fmt_rate)
+    rows = [[f'`{n}`'] + [f'{g[n].get(x, "·")}' + (f'<br>FER {f[n][x]}' if x in f.get(n, {}) else '') for x in s] for n in g]
+    return table(['干擾'] + [f'{sir_label(x)} dB' for x in s], rows)
+
+
+def b_prepilot():
+    R = load('preamble_pilot_4qam/sim_preamble_pilot.csv')
+    names = list(dict.fromkeys(r['intf_type'] for r in R if r['intf_type'] != 'none'))
+    g, s = pivot(R, 'genie_timing', 'ber', names)
+    y, _ = pivot(R, 'practical', 'sync_rate', names, fmt=fmt_rate)
+    rows = [[f'`{n}`'] + [f'{g[n].get(x, "·")}<br>sync {y[n].get(x, "·")}' for x in s] for n in g]
+    return table(['攻擊'] + [f'{sir_label(x)} dB' for x in s], rows)
+
+
+def b_im_lab5():
+    R = load('ofdm_im/sim_ofdm_im_vs_lab5.csv')
+    schemes = ['OFDM_4QAM', 'OFDM_IM_4_3_4QAM', 'OFDM_IM_4_2_8PSK']
+    out = []
+    for ch in dict.fromkeys(r['channel'] for r in R):
+        rows = []
+        for j in ['none'] + JAM7:
+            row = [f'`{j}`']
+            for sc in schemes:
+                d = {r['sir_db']: r for r in R if r['channel'] == ch and r['scheme'] == sc and r['intf_type'] == j}
+                keys = ['Inf'] if j == 'none' else ['10', '20']
+                row.append(' / '.join(fmt_ber(d[k]['ber_genie']) if k in d else '·' for k in keys))
+            rows.append(row)
+        out.append(f'**{ch}**（genie timing BER；乾淨列為無干擾，其餘為 SIR 10 dB / 20 dB）\n\n' + table(['干擾'] + [f'`{s}`' for s in schemes], rows))
+    return '\n\n'.join(out)
+
+
+def b_im_kaplan():
+    R = load('ofdm_im/sim_ofdm_im_kaplan.csv')
+    rows = []
+    for g in ['Fig3_BJ', 'Fig3_PBJ_half']:
+        for r in R:
+            if r['exp_group'] == g:
+                rows.append([f'`{g}`', r['rho'], r['sjr_db'], fmt_ber(r['ber_ofdm_im']), fmt_ber(r['ber_ofdm_classical'])])
+    return table(['組別', 'ρ', 'SJR (dB)', 'OFDM-IM BER', 'Classical OFDM BER'], rows)
+
+
+def b_gates():
+    rows = []
+    for rel, when in [('gates/hw_check.csv', '最新一次（stc，2026-12-13）'), ('gates/hw_check_rerun_20261212.csv', '2026-12-12 晚間（liftleaf）')]:
+        R = load(rel)
+        ok = all(r['ok'] in ('1', 'true', 'True') for r in R)
+        rx = next((r['detail'] for r in R if r['item'].startswith('RX streaming')), '')
+        rows.append([when, link(rel), '✅ PASS' if ok else '❌', rx])
+    t1 = table(['H0（不發射）', '資料', '結果', 'RX 30 blocks'], rows)
+    rows = []
+    for rel, what in [('gates/capture_checksums.csv', '12/12 下午 clean（stc）'), ('gates/capture_checksums_rerun_20261212.csv', '12/12 晚間 clean（liftleaf）'),
+                      ('pbj_narrow_rerun_4qam/capture_checksums_rf_20261212.csv', 'PBJ_narrow 重測'),
+                      ('sweep_aj_random_4qam/capture_checksums_rf_20261212.csv', 'Sweep/AJ/Random RF'),
+                      ('pulse_4qam/capture_checksums_rf_pulse_20261213.csv', 'Pulse RF'), ('all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv', '16-QAM RF')]:
+        R = load(rel)
+        if not R:
+            continue
+        rep = sum(r.get('replay_ok') in ('1', 'true', 'True') for r in R) if 'replay_ok' in R[0] else None
+        mb = sum(num(r.get('bytes')) for r in R) / 1e6
+        rows.append([what, link(rel), len(R), f'{mb:.0f} MB', f'{rep}/{len(R)}' if rep is not None else '（只有 SHA-256）'])
+    return t1 + '\n\n' + table(['G4 checksum 清單', '資料', '檔案數', '大小', 'bit-exact 重播'], rows)
+
+
+def b_data():
+    rows = []
+    for exp in sorted(os.listdir(DATA)):
+        d = os.path.join(DATA, exp)
+        if not os.path.isdir(d):
+            continue
+        man = os.path.join(d, 'MANIFEST.csv')
+        logs = sorted(f for f in os.listdir(d) if f.startswith('session_log') and f.endswith('.csv'))
+        if os.path.exists(man):
+            with open(man, newline='', encoding='utf-8') as f:
+                M = list(csv.DictReader(f))
+            ok = sum(r['sha_record'] == 'match' for r in M)
+            man_txt = f'[`MANIFEST.csv`](ofdm_interf/data/{exp}/MANIFEST.csv)：{len(M)} 檔，{sum(num(r["bytes"]) for r in M) / 1e6:.0f} MB，SHA-256 與記錄相符 {ok}/{len(M)}'
+        else:
+            man_txt = '尚無 MANIFEST（擷取檔在其他電腦，尚未執行 `capture_manifest.py`）'
+        log_txt = '<br>'.join(f'[`{x}`](ofdm_interf/data/{exp}/{x})' for x in logs) or '—'
+        rows.append([f'`data/{exp}/`', man_txt, log_txt])
+    return table(['資料夾', '擷取檔清單', 'session log'], rows)
+
+
+def gallery(rel_dir):
+    d = os.path.join(RES, rel_dir)
+    files = sorted(f for f in os.listdir(d) if f.lower().endswith('.png')) if os.path.isdir(d) else []
+    if not files:
+        return '_（此資料夾目前沒有圖）_'
+    lines = [f'<details><summary>{len(files)} 張圖：<code>results/{rel_dir}/</code></summary>', '']
+    for f in files:
+        p = f'ofdm_interf/results/{rel_dir}/{f}'
+        lines += [f'**{f}**', '', f'![{f}]({p})', '']
+    lines.append('</details>')
+    return '\n'.join(lines)
+
+
+def b_csvlist(exp):
+    d = os.path.join(RES, exp)
+    files = sorted(f for f in os.listdir(d) if f.endswith('.csv')) if os.path.isdir(d) else []
+    return '、'.join(link(f'{exp}/{f}') for f in files) or '—'
+
+
+BLOCKS = {
+    'coverage': b_coverage, 'sim4': b_sim4, 'sync4': b_sync4, 'rec4': b_rec4,
+    'rf4_ber': b_rf4_ber, 'rf4_fer': b_rf4_fer, 'rf4_sync': b_rf4_sync, 'offset4': b_offset4,
+    'controls': b_controls, 'sim16': b_sim16, 'rec16': b_rec16, 'rf16': b_rf16, 'offset16': b_offset16,
+    'prepilot': b_prepilot, 'im_lab5': b_im_lab5, 'im_kaplan': b_im_kaplan, 'gates': b_gates, 'data': b_data,
+}
+
+
+def render(name):
+    if name in BLOCKS:
+        return BLOCKS[name]()
+    if name.startswith('figs:'):
+        return gallery(name[5:])
+    if name.startswith('csv:'):
+        return b_csvlist(name[4:])
+    raise KeyError(name)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--check', action='store_true', help='only report whether RESULTS.md is up to date')
+    args = ap.parse_args()
+    text = open(DOC, encoding='utf-8').read()
+    pat = re.compile(r'(<!-- BEGIN gen:(?P<name>\S+) -->\n)(?P<body>.*?)(<!-- END gen:(?P=name) -->)', re.S)
+    names = []
+
+    def sub(m):
+        names.append(m['name'])
+        return m.group(1) + render(m['name']).rstrip('\n') + '\n' + m.group(4)
+
+    new = pat.sub(sub, text)
+    if args.check:
+        print('RESULTS.md is', 'up to date' if new == text else 'OUT OF DATE (run without --check)')
+        return 0 if new == text else 1
+    if new != text:
+        open(DOC, 'w', encoding='utf-8').write(new)
+    print(f'refreshed {len(names)} generated blocks in RESULTS.md')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,5 +1,7 @@
 # Conventional OFDM 干擾環境接收可靠度 — Group 4 交接與使用說明
 
+> 📊 **所有實驗結果、數據表與圖已整理在 [`RESULTS.md`](RESULTS.md)**（表格由 `python3 ofdm_interf/tools/results_md.py` 從 CSV 自動產生）。
+
 本專案以 Lab 5 已驗證的 Conventional OFDM 收發機為基礎，建立一套 **SIM（數值模擬）／REC（乾淨硬體 IQ 數位注入）／RF（USRP 實體量測）共用同一套離線 Receiver** 的實驗平台。
 
 > **目前進度（Week 15，2026-12-13 更新；2026-12-22 加入整理）**
@@ -150,6 +152,8 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 ---
 
 ## 4. 情境定義與已驗證結果摘要
+
+> 完整的結果表（SIM／REC／RF、4-QAM／16-QAM、OFDM-IM）、資料檔連結與全部圖：見 [`RESULTS.md`](RESULTS.md)。本節保留各次量測當下的摘要。
 
 七組情境在相同 in-burst `sir_db` 下具有相同的干擾開啟時數位功率（`Pulse` 10% duty 的整張 frame 平均干擾功率低 10 dB，等平均功率比較見 4.E）：
 
