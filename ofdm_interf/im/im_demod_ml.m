@@ -10,6 +10,10 @@ if size(H_data, 2) == 1
     H_data = repmat(H_data(:), 1, n_sym);
 end
 
+perm = im_perm(IM, n_subc);                               % identity unless IM.interleave
+Y_data = Y_data(perm, :);
+H_data = H_data(perm, :);
+
 n_tot = g * n_sym;
 Y_sub = reshape(Y_data, IM.n, n_tot);                     % n x n_tot
 H_sub = reshape(H_data, IM.n, n_tot);                     % n x n_tot
@@ -29,6 +33,8 @@ cost = (Xc2.' * H2) - 2 * real(Xc.' * YH);
 B_hat = IM.B_cand(:, est_idx);                            % p x n_tot
 rx_bits = logical(B_hat(:));
 if nargout >= 3
-    X_hat = reshape(Xc(:, est_idx), n_subc, n_sym);
+    X_flat = reshape(Xc(:, est_idx), n_subc, n_sym);
+    X_hat = zeros(n_subc, n_sym);
+    X_hat(perm, :) = X_flat;
 end
 end
