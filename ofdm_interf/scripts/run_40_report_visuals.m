@@ -73,7 +73,7 @@ anatomy_list = {
     '02_4Panel_Anatomy_PBJ_narrow', 'PBJ_narrow', set_sir(S_bj(2).intf, 10),  fullfile(exp_data_dir('bjpbj_4qam'), 'RF_dualtx_PBJ_narrow_sir+10_4qam_*.mat'), 10, S_bj(2).hit_subc
     '03_4Panel_Anatomy_Sweep',      'Sweep',      set_sir(S_ext(1).intf, 10), fullfile(exp_data_dir('sweep_aj_random_4qam'), 'RF_dualtx_Sweep_sir+10_4qam_*.mat'), 10, []
     '04_4Panel_Anatomy_Pulse',      'Pulse',      set_sir(S_pul(1).intf, 0),  fullfile(exp_data_dir('pulse_4qam'), 'RF_dualtx_Pulse_sir+0_4qam_*.mat'), 0, []
-    '05_4Panel_Anatomy_Pilot_only', 'Pilot_only', I_pilot,                    '', 10, []
+    '05_4Panel_Anatomy_Pilot_only', 'Pilot_only', I_pilot,                    fullfile(exp_data_dir('targeted_4qam'), 'RF_dualtx_Pilot_only_sir+10_4qam_*.mat'), 10, []
 };
 
 for k = 1:size(anatomy_list, 1)
