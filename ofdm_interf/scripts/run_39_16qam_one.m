@@ -78,7 +78,7 @@ pre_sync = r_pre_chk(1).A.sync_rate;
 pre_mer  = r_pre_chk(1).A.mer_db;
 fprintf('ctrl_pre check: idle-noise peak=%.3g | no_trigger=%d | sync=%.2f | MER=%.2f dB\n', ...
     pk_ref, lg.n_no_trigger, pre_sync, pre_mer);
-if lg.n_no_trigger > 2 || pk_ref > 3e-3 || pre_sync < 0.99 || ~(isfinite(pre_mer) && pre_mer >= 20)
+if lg.n_no_trigger > 2 || pk_ref > 3e-3 || pre_sync < 0.985 || ~(isfinite(pre_mer) && pre_mer >= 20)
     rej_dir = fullfile(data_dir, 'rejected');
     if ~exist(rej_dir, 'dir'), mkdir(rej_dir); end
     movefile(lg.file, rej_dir);

@@ -1,0 +1,7 @@
+label,file,noise_pk,n_no_trigger,attempt,flagged
+ctrl_pre_Random_16qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\all_jammers_16qam\RF_ctrl_pre_Random_16qam_20261222_115712.mat,0.000645592006368075,0,1,0
+dualtx_Random_sir+10_16qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\all_jammers_16qam\RF_dualtx_Random_sir+10_16qam_20261222_115913.mat,0.000723722406955811,0,1,0
+dualtx_Random_sir+5_16qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\all_jammers_16qam\RF_dualtx_Random_sir+5_16qam_20261222_115959.mat,0.000667180040377538,0,1,0
+dualtx_Random_sir+15_16qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\all_jammers_16qam\RF_dualtx_Random_sir+15_16qam_20261222_120048.mat,0.000784953236181754,0,1,0
+dualtx_Random_sir+20_16qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\all_jammers_16qam\RF_dualtx_Random_sir+20_16qam_20261222_120135.mat,0.000688528957346017,0,1,0
+ctrl_post_Random_16qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\all_jammers_16qam\RF_ctrl_post_Random_16qam_20261222_120221.mat,0.000707208463705197,0,1,0
