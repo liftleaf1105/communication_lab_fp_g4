@@ -5,7 +5,7 @@
 本專案以 Lab 5 已驗證的 Conventional OFDM 收發機為基礎，建立一套 **SIM（數值模擬）／REC（乾淨硬體 IQ 數位注入）／RF（USRP 實體量測）共用同一套離線 Receiver** 的實驗平台。
 
 > **目前進度（Week 15，2026-12-13 更新；2026-12-22 加入整理）**
-> - 🗂️ **2026-12-22 整理（分支 `repo-reorg`）**：合併 `OFDM-IM` 與 `ethan-16qam-sim-tools` 兩分支的內容；原始 IQ、結果 CSV 與圖改為**一個實驗一個資料夾**（`data/<實驗>/`、`results/<實驗>/`，名稱見第 2 節與第 8 節）；舊的 tone／narrowband／OFDM／pulsed 實驗腳本移到 `scripts/legacy/`；`run_33`、`run_39_16qam_one` 預設改為只印計畫（`dry_run = true`）並逐次 `YES`；新增 `tools/capture_manifest.py`。**整理尚未全部完成，剩餘項目見第 6 節「待辦」。**
+> - 🗂️ **2026-12-22 整理（分支 `repo-reorg`）**：合併 `OFDM-IM` 與 `ethan-16qam-sim-tools` 兩分支的內容；原始 IQ、結果 CSV 與圖改為**一個實驗一個資料夾**（`data/<實驗>/`、`results/<實驗>/`，名稱見第 2 節與第 8 節）；舊的 tone／narrowband／OFDM／pulsed 實驗腳本移到 `scripts/legacy/`；`run_33`、`run_39_16qam_one` 預設改為只印計畫（`dry_run = true`）並逐次 `YES`；新增 `tools/capture_manifest.py`。**整理尚未全部完成，剩餘項目見第 6 節「待辦」；全組協作規則見第 7 節。**
 > - ✅ **軟體模擬與離線管線**（MATLAB R2025b）：`run_00_sim_selftest` 全部 PASS（含第 5 節 Sweep／AJ／Random 檢查）；`run_22_sim_bj_pbj` 200 frames/點，且可在另一台電腦逐位元重現 `results/bjpbj_4qam/sim_bjpbj.csv`。
 > - ✅ **實體硬體量測**（2026-12-12 下午，`shihting` 分支，實驗電腦 MATLAB R2025a）：H0、G3 Clean Baseline、G4 Replay 皆 PASS；REC 100/100 參考 frame 有效；RF 雙天線 OTA 20 組 session 已跑完，但前後 control 判定 `DRIFT`（`valid_run = false`），RF 結果僅供趨勢參考。細節與上機紀錄見根目錄 **`HANDOVER_SHIHTING.md`**。
 > - ✅ **硬體補測**（2026-12-12 晚間，同一組 USRP、MATLAB R2025b）：H0 PASS；`PBJ_narrow` 20／25 dB 以相同設定與 seed 重測，同步率 100%（下午 5%／0%）；每種 `M` 錄 2 個不同時間的 clean session，G3 跨 session 穩定度 PASS；G4 PASS（見 4.C、3.B）。
@@ -108,7 +108,7 @@ ofdm_interf/
 
 ## 3. 快速上手與執行順序
 
-- **Git Clone（建議）**：`git clone https://github.com/liftleaf1105/communication_lab_fp_g4.git`，切到所需分支（`shihting`：硬體實測；`sweep-aj-random-jammers`：新干擾 + 合併 `shihting`），在 MATLAB 開啟 `ofdm_interf/` 後執行 `startup`。
+- **Git Clone（建議）**：`git clone https://github.com/liftleaf1105/communication_lab_fp_g4.git`，切到 **`repo-reorg`**（全組目前唯一的工作分支，規則見第 7 節），在 MATLAB 開啟 `ofdm_interf/` 後執行 `startup`。
 - **ZIP**：repo 中的 `ofdm_interf.zip` 為 2026-12-11 版本，**不含**之後的硬體修正與新干擾，請改用 Git。
 
 ### A. 純軟體驗證、模擬與視覺化（不需 USRP）
@@ -367,15 +367,38 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 
 ## 7. Git 與大檔管理規則
 
+### 團隊工作規則（2026-12-22 起）
+
+**只用 `repo-reorg` 一個分支。** `OFDM-IM`、`ethan-16qam-sim-tools`、`sweep-aj-random-jammers`、`shihting`、`Ethan` 的內容都已經在 `repo-reorg` 裡，請不要再在這些分支上工作或推送（先留在 GitHub 上當紀錄，合併回 `main` 之後再決定是否刪除）。
+
+**每次工作：**
+1. 開始工作前、以及每次 push 之前，先在 `repo-reorg` 上 `git pull`。
+2. 正常 `git push`，**不要 force-push**（`git push -f`／`--force` 會蓋掉別人的 commit）。如果 push 被拒絕（`rejected … fetch first`），代表有人先推了：先 `git pull`，有衝突就解完，再 push。
+3. 每個實驗資料夾（`data/` 與 `results/` 同名）有一位負責人，只在自己的資料夾新增或重跑結果；**不要提交別人實驗的重跑結果**（SIM／REC 的數值取決於各自電腦的 `rf_baseline.mat`，重跑出來會不同）。
+
+   | 負責人 | 實驗資料夾 |
+   |---|---|
+   | stc | `bjpbj_4qam`、`pulse_4qam`、`preamble_pilot_4qam`、`ofdm_im`、`report` |
+   | Ethan | `all_jammers_16qam` |
+   | liftleaf | `sweep_aj_random_4qam`、`pbj_narrow_rerun_4qam`、`gates` |
+   | 共用 | `data/clean/`（每台電腦的乾淨擷取都放這裡，`MANIFEST.csv` 由 `capture_manifest.py` 合併） |
+
+4. 新增或更新結果後，執行 `python3 ofdm_interf/tools/results_md.py`，把更新後的 `RESULTS.md` 和結果一起提交。
+5. `README.md` 最容易衝突：只改自己負責的段落與待辦項目。
+
+**每台電腦第一次（stc、Ethan）：**
+- 先 `git pull`，再執行 `python3 ofdm_interf/tools/capture_manifest.py`，確認 dry run 的分類後加 `--apply`，把擷取檔移到新的實驗資料夾，並提交產生的 `MANIFEST.csv`。
+- 跑任何 SIM 或 REC 之前，先離線執行一次 `run_11`，重建本機的 `rf_baseline.mat`。
+
+**最後合併回 `main`：** 實驗全部完成後，從 `repo-reorg` 對 `main` 發一個 Pull Request，合併時選 **Create a merge commit**（不要 squash 或 rebase），保留每個人原本的 commit 紀錄。
+
+### 大檔與其他規則
+
 - `.gitignore` 已自動忽略 `ofdm_interf/data/**/*.mat`（原始 IQ）與 `ofdm_interf/results/**/*.mat`（大型結果檔），**切勿強制 `git add -f` 大型 `.mat`**。
-- 請將 `results/*.csv` 與 `results/gates/capture_checksums.csv` 提交進 Git；原始 `.mat` 請備份至實驗室硬碟或雲端。
+- 請將 `results/<實驗>/` 的 CSV 與 `capture_checksums*.csv` 提交進 Git；原始 `.mat` 請備份至實驗室硬碟或雲端。
 - `.gitignore` 現在也涵蓋子資料夾（`ofdm_interf/data/**/*.mat`），各實驗資料夾的 `.mat` 不會被加入；要提交的是每個資料夾的 `MANIFEST.csv`（檔名、實驗、干擾、SIR、SHA-256、封存位置）與 `session_log_*.csv`。
 - **原始 IQ 的整理方式**：在每台有擷取檔的電腦執行 `python3 ofdm_interf/tools/capture_manifest.py`（先 dry run），確認分類與 SHA-256 後加 `--apply`。它只做改名，不複製、不刪除；SHA-256 與既有 `capture_checksums*.csv` 不符時會中止。擷取檔不進 Git（單檔約 20 MB 且無法壓縮，全部約 1.8 GB），預計以每個實驗一個 tar 檔上傳到共用位置，位置填入 `MANIFEST.csv` 的 `archive` 欄。
 - `results/gates/rf_baseline.mat` 內存的是乾淨擷取檔的絕對路徑；搬動 `data/` 後，請在該電腦重新執行 `run_11`（離線）產生新的 baseline，再跑 REC。
-- **合併回 `main` 與各分支的後續合併**：`repo-reorg` 已包含 `OFDM-IM`、`ethan-16qam-sim-tools`、`shihting`、`Ethan` 與 `sweep-aj-random-jammers` 的全部內容，所以不需要再單獨合併這些分支。
-  - Pull Request 請選 **Create a merge commit**（不要 squash 或 rebase）：這樣各分支原本的 commit 仍是 `main` 的祖先，之後它們再合併時 Git 只會比較新增的修改；squash 會讓每個檔案都變成衝突。
-  - 各分支擁有者在 PR 合併後，先在**自己的分支**執行 `git merge origin/main`，在自己的分支解衝突，確認沒問題再發 PR；不要在 `main` 上解衝突。最容易衝突的是資料夾路徑與腳本開頭註解附近的行；把新檔案放進舊資料夾（例如 `data/rf_16qam/`）時 Git 會顯示 `file location` 並告訴你該放到哪個實驗資料夾。
-  - 合併後在每台有擷取檔的電腦執行 `python3 ofdm_interf/tools/capture_manifest.py`，並重新執行 `run_11`（離線）。
 - 在 WSL 中以 Windows MATLAB 直接開啟 `\\wsl.localhost\...` 路徑時，`save(..., '-v7.3')`（run_22～run_25 使用）會失敗；請把 repo 放在 Windows 本機磁碟再執行。
 - 請勿上傳 IEEE 論文 PDF 至公開 Repository。
 
