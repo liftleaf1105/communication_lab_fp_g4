@@ -1,0 +1,17 @@
+label,scheme,intf_type,sir_db,file,noise_pk,n_no_trigger
+ofdm4qam_Clean_clean,OFDM_4QAM,Clean,Inf,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_Clean_clean_20261222_150443.mat,0.000682414617603012,0
+ofdmim43i_Clean_clean,OFDM_IM_4_3_interl,Clean,Inf,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_Clean_clean_20261222_150529.mat,0.000660216304598649,0
+ofdm4qam_BJ_sir+5,OFDM_4QAM,BJ,5,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_BJ_sir+5_20261222_150614.mat,0.000840275166428813,0
+ofdmim43i_BJ_sir+5,OFDM_IM_4_3_interl,BJ,5,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_BJ_sir+5_20261222_150742.mat,0.000661214891911559,0
+ofdm4qam_BJ_sir+10,OFDM_4QAM,BJ,10,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_BJ_sir+10_20261222_150828.mat,0.000623183645333576,0
+ofdmim43i_BJ_sir+10,OFDM_IM_4_3_interl,BJ,10,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_BJ_sir+10_20261222_150914.mat,0.000670711809824008,0
+ofdm4qam_PBJ_narrow_sir+5,OFDM_4QAM,PBJ_narrow,5,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_PBJ_narrow_sir+5_20261222_150959.mat,0.000661214891911559,0
+ofdmim43i_PBJ_narrow_sir+5,OFDM_IM_4_3_interl,PBJ_narrow,5,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_PBJ_narrow_sir+5_20261222_151047.mat,0.00062978381867344,0
+ofdm4qam_PBJ_narrow_sir+10,OFDM_4QAM,PBJ_narrow,10,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_PBJ_narrow_sir+10_20261222_151134.mat,0.000650915611658262,0
+ofdmim43i_PBJ_narrow_sir+10,OFDM_IM_4_3_interl,PBJ_narrow,10,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_PBJ_narrow_sir+10_20261222_151220.mat,0.000652032217306362,0
+ofdm4qam_PBJ_narrow_sir+15,OFDM_4QAM,PBJ_narrow,15,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_PBJ_narrow_sir+15_20261222_151306.mat,0.000635049044669479,0
+ofdmim43i_PBJ_narrow_sir+15,OFDM_IM_4_3_interl,PBJ_narrow,15,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_PBJ_narrow_sir+15_20261222_151353.mat,0.000674860665558638,0
+ofdm4qam_Pulse_sir+0,OFDM_4QAM,Pulse,0,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_Pulse_sir+0_20261222_151439.mat,0.000664063621088049,0
+ofdmim43i_Pulse_sir+0,OFDM_IM_4_3_interl,Pulse,0,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_Pulse_sir+0_20261222_151525.mat,0.000660785629901592,0
+ofdm4qam_Pulse_sir+5,OFDM_4QAM,Pulse,5,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdm4qam_Pulse_sir+5_20261222_151610.mat,0.000691934492932791,0
+ofdmim43i_Pulse_sir+5,OFDM_IM_4_3_interl,Pulse,5,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\ofdm_im_4qam\RF_ofdmim43i_Pulse_sir+5_20261222_151656.mat,0.000692563444416389,0

@@ -120,6 +120,15 @@ sc_list = [all_order(ismember(all_order, present)), setdiff(present, all_order, 
 cols = lines(numel(sc_list));
 Trec16 = load_csv('rec_16qam.csv');
 T4_rf = load_csvs(["rf_bjpbj.csv", "rf_sweep_aj_random.csv", "rf_pulse.csv"]);
+T4_rerun = load_csv('rf_pbj_narrow_rerun_20261212.csv');
+if ~isempty(T4_rf) && ~isempty(T4_rerun)
+    % Replace contaminated 12/12 afternoon 4-QAM PBJ_narrow 20/25 dB points with clean evening rerun
+    drop = T4_rf.intf_type == "PBJ_narrow" & ismember(T4_rf.sir_db, [20 25]);
+    T4_rf(drop, :) = [];
+    T4_rerun_sub = T4_rerun(T4_rerun.intf_type == "PBJ_narrow" & ismember(T4_rerun.sir_db, [20 25]), :);
+    cols_c = intersect(T4_rf.Properties.VariableNames, T4_rerun_sub.Properties.VariableNames, 'stable');
+    T4_rf = [T4_rf(:, cols_c); T4_rerun_sub(:, cols_c)];
+end
 
 % --- Fig 1: 16-QAM RF BER vs nominal SIR ---
 figure('Name', '01_RF_16QAM_BER_vs_nominal_SIR'); hold on;
@@ -127,7 +136,7 @@ for i = 1:numel(sc_list)
     V = sub_T(T, sc_list(i), "practical");
     plot(V.sir_db, floor_val(V.ber, 1e-7), 's-', 'Color', cols(i, :), 'LineWidth', 1.5, 'DisplayName', char(sc_list(i)));
 end
-yline(mean(c.ber), 'k:', '16-QAM clean ctrl BER', 'LineWidth', 1.1);
+yline(mean(c.ber), 'k:', '16-QAM clean ctrl BER', 'LineWidth', 1.1, 'HandleVisibility', 'off');
 hold off; set(gca, 'YScale', 'log'); grid on; ylim([5e-7 1]);
 xlabel('Nominal in-burst SIR (dB)'); ylabel('BER (0 drawn at 1e-7)');
 legend('Location', 'southwest', 'Interpreter', 'none');

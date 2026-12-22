@@ -81,6 +81,19 @@ switch lower(I.type)
         ph = randi(rs, I.period) - 1;
         on = mod(n + ph, I.period) < round(I.duty * I.period);
         z = z .* on;
+    case {'spoof_sts', 'spoof_lts', 'spoof_preamble'}
+        % Preamble spoofing / mimicry jammer: continuously repeats valid STS, LTS, or STS+LTS pattern
+        if strcmpi(I.type, 'spoof_sts')
+            pat = P.STS_time(:);
+        elseif strcmpi(I.type, 'spoof_lts')
+            pat = P.LTS_time(:);
+        else
+            pat = [P.STS_time(:); P.LTS_time(:)];
+        end
+        n_rep = ceil(N / numel(pat)) + 2;
+        z_rep = repmat(pat, n_rep, 1);
+        off = randi(rs, numel(pat));
+        z = z_rep(off : off + N - 1);
     otherwise
         error('intf_generate: unknown type %s', I.type);
 end
