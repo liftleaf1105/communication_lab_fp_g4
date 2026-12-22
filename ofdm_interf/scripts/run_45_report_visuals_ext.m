@@ -203,10 +203,10 @@ for ci = 1:3
         mc_conds{ci, 1}, BER_mc(ci, 1), BER_mc(ci, 2), BER_mc(ci, 3), BER_mc(ci, 4));
 end
 
-f12 = figure('Position', [40 40 1360 800], 'Color', 'w');
-tl12 = tiledlayout(2, 4, 'TileSpacing', 'compact', 'Padding', 'loose');
-title(tl12, 'Does Subcarrier Interleaving Help? Classical 4-QAM (Uncoded) vs OFDM-IM (4,3,4-QAM)', ...
-    'FontWeight', 'bold', 'FontSize', 12);
+f12 = figure('Position', [40 40 1400 860], 'Color', 'w');
+tl12 = tiledlayout(2, 4, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl12, {'Does Subcarrier Interleaving Help? Classical 4-QAM (Uncoded) vs OFDM-IM (4,3,4-QAM)', ' '}, ...
+    'FontWeight', 'bold', 'FontSize', 12.5);
 
 imgs4 = {im_c0, im_c1, im_i0, im_i1};
 bers4 = [b_c0, b_c1, b_i0, b_i1];

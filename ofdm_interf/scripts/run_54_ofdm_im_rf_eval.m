@@ -83,7 +83,7 @@ for i = 1:numel(scns)
     hold off; set(gca, 'YScale', 'log'); grid on; ylim([5e-8 1]);
     xlabel('Nominal in-burst SIR (dB)'); ylabel('BER (0 drawn at 1e-7)');
     title(char(scns(i)), 'Interpreter', 'none');
-    if i == 1, legend('Location', 'southwest', 'FontSize', 8); end
+    if i == 1, legend('Location', 'northeast', 'FontSize', 8); end
 end
 exportgraphics(fig1, fullfile(fig_dir, 'OTA_01_OFDM_IM_vs_Classical_BER_Curves.png'), 'Resolution', 150);
 
@@ -100,7 +100,7 @@ for i = 1:numel(scns)
     hold off; grid on; ylim([-5 105]);
     xlabel('Nominal in-burst SIR (dB)'); ylabel('FER (%)');
     title(char(scns(i)), 'Interpreter', 'none');
-    if i == 1, legend('Location', 'southwest', 'FontSize', 8); end
+    if i == 1, legend('Location', 'northeast', 'FontSize', 8); end
 end
 exportgraphics(fig2, fullfile(fig_dir, 'OTA_02_OFDM_IM_vs_Classical_FER_Curves.png'), 'Resolution', 150);
 

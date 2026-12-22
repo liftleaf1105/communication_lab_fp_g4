@@ -42,6 +42,17 @@ RULES = [
     ('pulse_4qam', 'old folder rf_pulse', lambda p, n, t: _top(p) == 'rf_pulse'),
     ('all_jammers_16qam', 'old folder rf_16qam', lambda p, n, t: _top(p) == 'rf_16qam'),
     ('clean', 'clean baseline captures (run_10)', lambda p, n, t: n.startswith('RF_clean_dual_')),
+    ('ofdm_im_4qam', 'OFDM-IM vs Classical 4-QAM OTA (run_53)',
+     lambda p, n, t: re.match(r'RF_(ofdm4qam|ofdmim43i)_', n) is not None),
+    ('sweep_speed_4qam', 'Sweep-speed phase transition OTA (run_46)',
+     lambda p, n, t: re.match(r'RF_(dualtx_Sweep_T\d+us_|ctrl_(pre|mid|post)_sweepspeed_)', n) is not None),
+    ('pulse_duty_4qam', 'Pulse equal-average-power duty sweep OTA (run_47)',
+     lambda p, n, t: re.match(r'RF_(dualtx_Pulse_d\d+_favg|ctrl_(pre|mid|post)_pulseduty_)', n) is not None),
+    ('targeted_4qam', 'Targeted time/pilot/spoofing attacks OTA (run_43)',
+     lambda p, n, t: re.match(
+         r'RF_(dualtx_(BJ_all|STS_only|LTS_only|Preamble_all|Payload_only|'
+         r'PBJ_data_only|PBJ_pilot_hit|Pilot_only|Spoof_STS|Spoof_LTS|Spoof_Preamble)_|'
+         r'ctrl_(pre|mid|post)_targeted_)', n) is not None),
     ('all_jammers_16qam', '16-QAM dual-TX session', lambda p, n, t: '_16qam_' in n),
     ('pulse_4qam', 'Pulse dual-TX session', lambda p, n, t: n.startswith('RF_dualtx_Pulse_')),
     ('sweep_aj_random_4qam', 'Sweep/AJ/Random dual-TX session',
@@ -55,6 +66,8 @@ RULES = [
 
 NAME_RE = re.compile(r'^RF_(?P<label>.+)_(?P<date>\d{8})_(?P<time>\d{6})\.mat$')
 JAM_RE = re.compile(r'^dualtx_(?P<jammer>.+?)_sir(?P<sir>[+-]?\d+(?:\.\d+)?)_(?P<m>\d+)qam$')
+PULSE_DUTY_RE = re.compile(r'^dualtx_(?P<jammer>Pulse_d\d+)_favg(?P<sir>[+-]?\d+(?:\.\d+)?)_(?P<m>\d+)qam$')
+OFDM_IM_RE = re.compile(r'^(?P<scheme>ofdm4qam|ofdmim43i)_(?P<jammer>.+?)_(?:sir(?P<sir>[+-]?\d+(?:\.\d+)?)|(?P<clean>clean))$')
 COLUMNS = ['file', 'experiment', 'batch', 'label', 'role', 'jammer', 'sir_db', 'M', 'captured_at',
            'bytes', 'sha256', 'sha_record', 'rejected', 'archive']
 GAP = dt.timedelta(minutes=30)       # captures closer than this belong to the same batch
@@ -76,8 +89,15 @@ def parse_name(name):
     label = m['label']
     info = {'label': label, 'stamp': stamp, 'role': '', 'jammer': '', 'sir_db': '', 'M': ''}
     j = JAM_RE.match(label)
+    pd = PULSE_DUTY_RE.match(label)
+    im = OFDM_IM_RE.match(label)
     if j:
         info.update(role='jam', jammer=j['jammer'], sir_db=j['sir'], M=j['m'])
+    elif pd:
+        info.update(role='jam', jammer=pd['jammer'], sir_db=pd['sir'], M=pd['m'])
+    elif im:
+        role = 'clean' if im['clean'] else 'jam'
+        info.update(role=role, jammer='' if im['clean'] else im['jammer'], sir_db=im['sir'] or '', M='4')
     elif label.startswith('ctrl_'):
         info['role'] = 'ctrl'
         mm = re.search(r'_(\d+)qam$', label)

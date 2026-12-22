@@ -92,7 +92,9 @@ if exist(rec_file, 'file')
         if isempty(m), continue; end
         E_rf = err_pow(r) - e0_rf;
         E_rec = err_pow(m(1)) - e0_rec;
-        used = r.A.n_decoded >= 90 && E_rec > 3 * e0_rec && E_rf > 0;
+        e_nom = numel(P.data_idx) * 10^(-r.sir_db / 10);
+        % Guard against single-frame REC demod explosion (e.g. PBJ_narrow 10 dB frame #100)
+        used = r.A.n_decoded >= 90 && E_rec > 3 * e0_rec && E_rec < 6 * e_nom && E_rf > 0;
         off_db = NaN;
         if E_rf > 0 && E_rec > 0
             off_db = 10 * log10(E_rec / E_rf);
@@ -136,7 +138,8 @@ for i = 1:numel(sc_list)
     V = sub_T(T, sc_list(i), "practical");
     plot(V.sir_db, floor_val(V.ber, 1e-7), 's-', 'Color', cols(i, :), 'LineWidth', 1.5, 'DisplayName', char(sc_list(i)));
 end
-yline(mean(c.ber), 'k:', '16-QAM clean ctrl BER', 'LineWidth', 1.1, 'HandleVisibility', 'off');
+yline(mean(c.ber), 'k:', '16-QAM clean ctrl BER', 'LineWidth', 1.1, ...
+    'LabelHorizontalAlignment', 'left', 'LabelVerticalAlignment', 'top', 'HandleVisibility', 'off');
 hold off; set(gca, 'YScale', 'log'); grid on; ylim([5e-7 1]);
 xlabel('Nominal in-burst SIR (dB)'); ylabel('BER (0 drawn at 1e-7)');
 legend('Location', 'southwest', 'Interpreter', 'none');
@@ -161,7 +164,7 @@ for i = 1:numel(sc_list)
 end
 hold off; set(gca, 'YScale', 'log'); grid on; ylim([5e-7 1]);
 xlabel('In-burst SIR (dB)'); ylabel('BER');
-legend('Location', 'southwest', 'Interpreter', 'none');
+legend('Location', 'southwest', 'Interpreter', 'none', 'FontSize', 7.5, 'NumColumns', 2);
 title('16-QAM RF (Shifted to Est. RX SIR) vs 16-QAM REC');
 
 % --- Fig 3: 16-QAM RF Sync rate ---
