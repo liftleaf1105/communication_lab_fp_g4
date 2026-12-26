@@ -231,32 +231,20 @@ end
             'max_hw_retry', 1, 'max_blocks', 30, 'flush_quiet', 4));
         if isempty(ST.radio_Tx) || isempty(ST.radio_Rx)
             [ST.radio_Tx, ST.radio_Rx] = acq_init_radios(ST.P, hw);
-            % 1) Calibrate gate FIRST on pure quiet air; auto-hop to 915/920/910 MHz if 905 MHz has external RF
-            cand_fc = [905, 915, 920, 910] * 1e6;
-            best_fc = ST.P.fc; best_g = Inf; best_pk = Inf;
-            for fi = 1:numel(cand_fc)
-                fc_try = cand_fc(fi);
-                if fc_try ~= ST.radio_Rx.CenterFrequency
-                    release(ST.radio_Rx);
-                    ST.radio_Rx.CenterFrequency = fc_try;
-                end
-                [g_try, pk_try, ~] = calibrate_gate(ST.radio_Rx, 6);
-                if pk_try < best_pk
-                    best_fc = fc_try; best_g = g_try; best_pk = pk_try;
-                end
-                if pk_try <= 0.0020
-                    break;   % Found dead-quiet channel immediately!
-                end
-                fprintf('[Setup] %.0f MHz busy (noise_pk=%.4f) -> checking next clean channel...\n', fc_try/1e6, pk_try);
-            end
-            if best_fc ~= ST.P.fc
-                ST.P.fc = best_fc;
-                release(ST.radio_Tx); ST.radio_Tx.CenterFrequency = best_fc;
-                if ST.radio_Rx.CenterFrequency ~= best_fc
-                    release(ST.radio_Rx); ST.radio_Rx.CenterFrequency = best_fc;
-                    [best_g, best_pk, ~] = calibrate_gate(ST.radio_Rx, 6);
-                end
-                fprintf('[Setup] Auto-hopped to clean %.0f MHz (noise_pk=%.4f)!\n', best_fc/1e6, best_pk);
+            % 1) Receive-only sweep BEFORE any transmission: pick the carrier with the lowest worst-case burst
+            cand_fc = [905, 910, 915, 920, 921, 922, 923, 924] * 1e6;
+            [T_scan, best_fc] = scan_channels(ST.radio_Rx, cand_fc, 0.35, 2);
+            fprintf('[Setup] Channel sweep (receive only, cleanest first):\n');
+            disp(T_scan);
+            ST.P.fc = best_fc;
+            ST.radio_Tx.CenterFrequency = best_fc;    % TX has not been stepped yet, so nothing was sent
+            best_pk = T_scan.worst_pk(1);
+            best_g  = 4 * best_pk;
+            if best_pk > 0.0060
+                fprintf(2, '[Setup] WARNING: every channel is busy (best is %.0f MHz, noise_pk=%.4f). Consider REPLAY mode.\n', ...
+                    best_fc/1e6, best_pk);
+            else
+                fprintf('[Setup] Selected %.0f MHz (noise_pk=%.4f).\n', best_fc/1e6, best_pk);
             end
             % Keep gate safely above actual room noise peak (>= 2.5*pk) and below signal (~0.015)
             ST.gate = max(min(best_g, 0.0080), 2.5 * best_pk);
@@ -352,7 +340,7 @@ end
         fprintf('============================================================================\n');
 
         % Compact visual timing chart
-        fig = figure('Color', 'w', 'Position', [100 100 920 340]);
+        fig = light_figure('Color', 'w', 'Position', [100 100 920 340]);
         n_s = numel(ST.timings);
         lbls = string({ST.timings.section});
         ex_v = [ST.timings.exec_sec];
@@ -422,6 +410,12 @@ end
             end
             % Direct nominal TX SIR — exact same convention as run_39 / run_43 / run_60!
             [x_dual, ~] = acq_txinject(tx_frame, P, txi_in, seed + 1e6, true);
+            if strict_sync && ~isempty(txi_in)
+                % The 2901 starts TX2 later than TX1 by a random 44-103 samples (measured over the air,
+                % typically ~60). Send the 160-sample preamble jammer 60 samples early so that it lands on
+                % the STS / LTS it is aimed at (the 100 leading zeros leave room for the shift).
+                x_dual(:, 2) = circshift(x_dual(:, 2), -60);
+            end
             if f_res_hz ~= 0
                 x_dual(pay_idx, :) = x_dual(pay_idx, :) .* rot_pay;
                 pk = max([abs(real(x_dual(:))); abs(imag(x_dual(:)))]);
@@ -707,8 +701,14 @@ end
 
 % ===================== DEMO PLOTS =====================
 
+function f = light_figure(varargin)
+% Figure in the light theme even if MATLAB uses the dark theme (R2025a+), which prints pale text on white
+f = figure(varargin{:});
+if isprop(f, 'Theme'), f.Theme = 'light'; end
+end
+
 function plot_all_10_waveforms(Rs, jlist, sir_db)
-figure('Color', 'w', 'Position', [40 60 1280 560]);
+light_figure('Color', 'w', 'Position', [40 60 1280 560]);
 tiledlayout(2, 5, 'TileSpacing', 'compact', 'Padding', 'compact');
 for k = 1:numel(Rs)
     nexttile(k);
@@ -736,7 +736,7 @@ sgtitle(sprintf('Demo 1 — All 10 Jamming Type Waveforms (STFT Fingerprints @ F
 end
 
 function plot_clean_sts_lts(r_cln, r_sts, r_lts, sir_db)
-figure('Color', 'w', 'Position', [60 60 1240 620]);
+light_figure('Color', 'w', 'Position', [60 60 1240 620]);
 tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 items = {r_cln, r_sts, r_lts};
 names = {'Clean (No Jammer)', ...
@@ -797,7 +797,7 @@ sgtitle(sprintf('Demo 2 — Preamble Vulnerability: Clean vs. STS_only vs. LTS_o
 end
 
 function plot_pilot_anatomy(R, K_pil, f_res, def_str)
-figure('Color', 'w', 'Position', [70 60 1200 720]);
+light_figure('Color', 'w', 'Position', [70 60 1200 720]);
 if ~R.sync_ok
     text(0.5, 0.5, {'FRAME LOST', '(SYNC FAILED)'}, 'HorizontalAlignment', 'center', ...
         'FontSize', 16, 'FontWeight', 'bold', 'Color', [0.85 0.15 0.15]);
@@ -849,7 +849,7 @@ sgtitle(sprintf('Demo 3 — K=%d Pilot_only @ f_res=%g Hz, SIR %+g dB (%s) [%s]'
 end
 
 function plot_pbj_trio(r_bj, r_half, r_nar, sir_db)
-figure('Color', 'w', 'Position', [60 60 1240 620]);
+light_figure('Color', 'w', 'Position', [60 60 1240 620]);
 tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 subc_d = [-26:-22,-20:-8,-6:-1,1:6,8:20,22:26];
 items = {r_bj, r_half, r_nar};
@@ -883,7 +883,7 @@ end
 
 function plot_ofdm_vs_im(r_cls, r_im, jam, sir_db, n_avg)
 if nargin < 5 || isempty(n_avg), n_avg = 1; end
-figure('Color', 'w', 'Position', [80 80 1160 640]);
+light_figure('Color', 'w', 'Position', [80 80 1160 640]);
 tiledlayout(2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 subc_d = [-26:-22,-20:-8,-6:-1,1:6,8:20,22:26];
 
