@@ -1297,7 +1297,7 @@ Clean controls（前／後各一組）：4-QAM：MER 16.1–23.6 dB（差 7.52 d
   2. **K = 4（全部 pilot 被打）時，挑 pilot 的方法沒有用**：三種接收機的 BER 差不多（4-QAM 約 2e-3–3e-2、16-QAM 約 6e-2–1e-1）。
   3. **總功率固定時，集中打少數 pilot 對標準 CPE 比較傷**：4-QAM K = 1、2 的 BER（1.9e-2、1.1e-2）高於 K = 3、4（3.2e-3、3.9e-3）。K = 1 那場剛好在下面注意事項提到的時段，倍數請保守看；16-QAM 沒有這個趨勢。
   4. **Trim-1 只在 K = 1、2 有效**；K ≥ 3 時和標準 CPE 差不多或更差。
-- ⚠️ **注意**：4-QAM 最後一場 clean control（13:02）的 MER 為 16.1 dB，比開始時的 23.6 dB 低 7.5 dB，所以 4-QAM 的前後一致性檢查沒過。原因未確認；同一天下午的頻段掃描發現 905 MHz 常有外部訊號，可能有關。資料本身可用：只有 4-QAM 總功率固定 K = 1（13:02，最接近這組 control）要小心看，其他場次與 16-QAM 不受影響。
+- ⚠️ **注意**：4-QAM 最後一場 clean control（13:02）的 MER 為 16.1 dB，比開始時的 23.6 dB 低 7.5 dB，所以 4-QAM 的前後一致性檢查沒過。不過這組 control 的 100 個 frame 只有 2 個出錯（sync 0.99、FER 0.02），錯誤都集中在這 2 個 frame；MER 是每個 frame 的平均，被這幾個 frame 拉低，比較像短暫的干擾，而不是整場連線變差。原因未確認；同一天下午的頻段掃描發現 905 MHz 常有外部訊號，可能有關。資料本身可用：只有 4-QAM 總功率固定 K = 1（13:02，最接近這組 control）要小心看，其他場次與 16-QAM 不受影響。
 
 資料：<!-- BEGIN gen:csv:pilot_count_1to4 -->
 [`capture_checksums_pilot_count_20261226.csv`](ofdm_interf/results/pilot_count_1to4/capture_checksums_pilot_count_20261226.csv)、[`pilot_count_summary.csv`](ofdm_interf/results/pilot_count_1to4/pilot_count_summary.csv)
@@ -1401,7 +1401,7 @@ Clean controls（前／後各一組）：4-QAM：MER 16.1–23.6 dB（差 7.52 d
 
 - **RF 實驗現況**：全部 7 大實驗主軸（含 16-QAM 七種、Targeted/Spoofing、Pulse Duty Sweep、Sweep Speed 相變、交錯式 OFDM-IM OTA）均已完成實機驗證；唯一可選補測為 4-QAM `BJ`／`PBJ` 全 SIR 同場無漂移曲線（12/12 下午 ⚠️ 的關鍵點已由晚間重測與 `run_35`/`37`/`53` 覆蓋）。16-QAM 七種干擾分兩天錄製，跨日期比較請看 3.3 的注意事項。12/26 再補上殘留 CFO + `Pilot_only`（48 場，4.10）、Pilot 數量（20 場，4.11）與 Live Demo（4.12）。
 - **RF 的 SIR 是 nominal**：接收端實際 SIR 較高，且每次架設不同（2.4、3.4）；比較 RF 與 SIM／REC 時請用估計的接收 SIR，或只比較同一場次內的相對結果。
-- **Pilot 數量實驗的 4-QAM 前後對照不一致**：最後一場 4-QAM clean control 的 MER 低了 7.5 dB，只影響最接近的 4-QAM 總功率固定 K = 1（見 4.11）。
+- **Pilot 數量實驗的 4-QAM 前後對照不一致**：最後一場 4-QAM clean control 的 MER 低了 7.5 dB（100 個 frame 只有 2 個出錯），只影響最接近的 4-QAM 總功率固定 K = 1（見 4.11）。
 - **905 MHz 常有外部訊號**：12/12、12/13 與 12/26 都遇過（大量 `no_trigger` 或 control 變差）。之後的 RF 量測建議先用 `acq/scan_channels.m` 只接收掃描一次，必要時改用 915 MHz（Live Demo 已這樣做）。
 - **原始 IQ 的封存位置尚未決定**：擷取檔約 1.8 GB、無法壓縮，不進 Git。建議每個實驗一個 tar 檔（單檔小於 2 GiB），放共用硬碟／雲端或 GitHub Release，再把位置填入 `MANIFEST.csv` 的 `archive` 欄；stc 與 Ethan 電腦上的擷取檔還需各自執行一次 `capture_manifest.py`（見第 5 節）。
 - **OFDM-IM 可延伸的方向**：(1) 提高速率對齊 16-QAM（4 bps/subcarrier）；(2) 比較 Joint ML 與 LLR 偵測器的複雜度與 BER；(3) 在步長 12 交錯之外加通道編碼（卷積碼／LDPC），降低低 SIR 時的索引錯誤擴散。

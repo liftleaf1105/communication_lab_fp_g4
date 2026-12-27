@@ -1,5 +1,6 @@
 %% run_48_plot_jammer_tf_atlas: 2x5 publication-style Time-Frequency Taxonomy using REAL intf_generate waveforms.
-% Uses the unified 'turbo' spectrogram colormap ([-40, 0] dB relative power) matching run_42_plot_jammer_waveforms.
+% Uses the same 'turbo' spectrogram colormap as run_42_plot_jammer_waveforms, on a tighter [-25, 0] dB relative-power scale
+% (run_42 uses [-40, 0] dB).
 % Computes exact 64-FFT OFDM-grid time-frequency power maps for all 10 core jammer types generated
 % directly by intf_generate.m (using the exact Lab 5 / repo parameters).
 % Output: results/report/figures/paper/P00_Jammer_TF_Taxonomy_RealWaveforms.png (300 DPI)
@@ -35,7 +36,7 @@ items = {
     '10. Spoof\_STS',        '12 comb tones (+6.4 dB)',          struct('type', 'spoof_sts', 'active', 'all'), 'protocol', 110
 };
 
-% Same turbo floor color as run_42_plot_jammer_waveforms ([-40, 0] dB)
+% Same turbo floor color as run_42_plot_jammer_waveforms (this atlas uses [-25, 0] dB; run_42 uses [-40, 0] dB)
 t_ms = (-0.28 : 0.08 : 7.96);
 subc = -26:26;
 cmap_turbo = turbo(256);
