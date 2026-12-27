@@ -5,11 +5,12 @@ function out = demo_g4_5acts_eval(action, varargin)
 %
 % Commands:
 %   demo_g4_5acts_eval('init', mode)
-%   demo_g4_5acts_eval('demo1', sir_db, mode)                          % All 10 jamming waveforms
-%   demo_g4_5acts_eval('demo2', inburst_sir_db, mode)                  % Clean vs STS_only vs LTS_only
-%   demo_g4_5acts_eval('demo3', sir_db, f_res_hz, K_pil, def_mode, mode) % K=4 Pilot_only (+MRC)
-%   demo_g4_5acts_eval('demo4', favg_sir_db, mode)                     % PBJ: BJ vs PBJ_half vs PBJ_narrow
-%   demo_g4_5acts_eval('demo5', jammer, favg_sir_db, mode)             % Classical OFDM vs OFDM-IM
+%   demo_g4_5acts_eval('demo1', sir_db, mode)                          % 1. All 10 jamming waveforms
+%   demo_g4_5acts_eval('demo2', inburst_sir_db, mode)                  % 2. Clean vs STS_only vs LTS_only
+%   demo_g4_5acts_eval('demo3', sir_db, f_res_hz, K_pil, def_mode, mode) % 3. K=4 Pilot_only (Standard CPE)
+%   demo_g4_5acts_eval('demo4_mrc', sir_db, f_res_hz, K_pil, mode)     % 4. Pilot Protection: Standard CPE vs Blind MRC
+%   demo_g4_5acts_eval('demo5_pbj', favg_sir_db, mode)                 % 5. PBJ: BJ vs PBJ_half vs PBJ_narrow (alias: demo4)
+%   demo_g4_5acts_eval('demo6_im', jammer, favg_sir_db, mode)          % 6. Classical OFDM vs OFDM-IM (alias: demo5)
 %   demo_g4_5acts_eval('timing')                                       % Wall-clock summary table & bar plot
 %   demo_g4_5acts_eval('release')                                      % Release USRP radios
 
@@ -37,6 +38,7 @@ end
 
 if strcmp(action, 'timing')
     out = report_wall_clock();
+    hold_if_recording();
     return;
 end
 
@@ -70,7 +72,7 @@ switch action
 
     case 'demo1'
         % Demo 1: All Jamming Type Waveforms (Clean + 9 jammers = 2x5 STFT fingerprint grid)
-        sir_db = 5;
+        sir_db = -5;
         mode_str = ST.mode;
         if numel(varargin) >= 1 && ~isempty(varargin{1}), sir_db = double(varargin{1}); end
         if numel(varargin) >= 2 && ~isempty(varargin{2}), mode_str = char(string(varargin{2})); end
@@ -85,9 +87,10 @@ switch action
         end
         plot_all_10_waveforms(Rs, jlist, sir_db);
         dt = toc(t_sec);
-        log_timing('Demo 1: All Jammers', t_clk, dt, 50, sprintf('10 waveforms @ SIR %+g dB [%s]', sir_db, Rs{1}.src_str));
-        print_wall_clock('Demo 1 (All 10 Jamming Waveforms)', dt);
+        log_timing('1. All 10 Attackers', t_clk, dt, 0, sprintf('10 waveforms @ SIR %+g dB [%s]', sir_db, Rs{1}.src_str));
+        print_wall_clock('Demo 1 (Who are the attackers? 10 Waveforms)', dt);
         out = struct('results', {Rs}, 'wall_sec', dt);
+        hold_if_recording();
 
     case 'demo2'
         % Demo 2: Clean vs STS_only vs LTS_only (1.92% time-selective preamble attacks)
@@ -103,13 +106,14 @@ switch action
 
         plot_clean_sts_lts(r_cln, r_sts, r_lts, sir_db);
         dt = toc(t_sec);
-        log_timing('Demo 2: Clean/STS/LTS', t_clk, dt, 55, sprintf('In-burst %+g dB (1.92%% frame)', sir_db));
-        print_wall_clock('Demo 2 (Clean vs STS_only vs LTS_only)', dt);
+        log_timing('2. Preamble (STS/LTS)', t_clk, dt, 0, sprintf('In-burst %+g dB (1.92%% frame)', sir_db));
+        print_wall_clock('Demo 2 (Preamble: Clean vs STS vs LTS)', dt);
         out = struct('clean', r_cln, 'sts', r_sts, 'lts', r_lts, 'wall_sec', dt);
+        hold_if_recording();
 
     case 'demo3'
-        % Demo 3: K=4 Pilot_only (+ adjustable f_res CFO, K=1..4, Blind MRC toggle)
-        sir_db = 10;
+        % Demo 3: Can attacking only pilots break the data? (K=4 Pilot_only, Standard CPE)
+        sir_db = 4;
         f_res  = 150;
         K_pil  = 4;
         def_str = 'Standard CPE';
@@ -122,16 +126,42 @@ switch action
 
         use_mrc = contains(upper(def_str), 'MRC');
         ST.seed = ST.seed + 1;
-        r = run_single_frame('Classical 4-QAM', 'Pilot_only', sir_db, mode_str, ST.seed, f_res, K_pil, use_mrc, false, false);
+        r = run_single_frame('Classical 4-QAM', 'Pilot_only', sir_db, mode_str, ST.seed, f_res, K_pil, double(use_mrc), false, false);
         plot_pilot_anatomy(r, K_pil, f_res, def_str);
         dt = toc(t_sec);
-        log_timing('Demo 3: K=4 Pilot_only', t_clk, dt, 60, sprintf('K=%d, f_res=%g Hz, %s, BER=%.2e', K_pil, f_res, def_str, r.ber));
+        log_timing('3. Pilot Attack (K=4)', t_clk, dt, 0, sprintf('K=%d, f_res=%g Hz, %s, BER=%.2e', K_pil, f_res, def_str, r.ber));
         print_wall_clock(sprintf('Demo 3 (K=%d Pilot_only @ %g Hz, %s)', K_pil, f_res, def_str), dt);
         out = struct('res', r, 'wall_sec', dt);
+        hold_if_recording();
 
-    case 'demo4'
-        % Demo 4: PBJ Equal-Average-Power Paradox (BJ vs PBJ_half vs PBJ_narrow)
-        sir_db = 10;
+    case 'demo4_mrc'
+        % Demo 4 (NEW): Can we protect phase tracking? Same-frame Standard CPE vs Blind Pilot-Health MRC
+        sir_db = 2;
+        f_res  = 150;
+        K_pil  = 2;
+        mode_str = ST.mode;
+        if numel(varargin) >= 1 && ~isempty(varargin{1}), sir_db   = double(varargin{1}); end
+        if numel(varargin) >= 2 && ~isempty(varargin{2}), f_res    = double(varargin{2}); end
+        if numel(varargin) >= 3 && ~isempty(varargin{3}), K_pil    = round(double(varargin{3})); end
+        if numel(varargin) >= 4 && ~isempty(varargin{4}), mode_str = char(string(varargin{4})); end
+
+        ST.seed = ST.seed + 1;
+        r_std = run_single_frame('Classical 4-QAM', 'Pilot_only', sir_db, mode_str, ST.seed, f_res, K_pil, 2, false, false);
+        if isfield(r_std, 'mrc') && ~isempty(r_std.mrc)
+            r_mrc = r_std.mrc;
+        else
+            r_mrc = r_std;
+        end
+        plot_pilot_protection(r_std, r_mrc, K_pil, f_res);
+        dt = toc(t_sec);
+        log_timing('4. Pilot Protection (MRC)', t_clk, dt, 0, sprintf('K=%d/4 @ %g Hz: Std=%.2e -> MRC=%.2e', K_pil, f_res, r_std.ber, r_mrc.ber));
+        print_wall_clock(sprintf('Demo 4 (Pilot Protection: K=%d/4, Std vs Blind MRC)', K_pil), dt);
+        out = struct('standard', r_std, 'mrc', r_mrc, 'wall_sec', dt);
+        hold_if_recording();
+
+    case {'demo5_pbj', 'demo4'}
+        % Demo 5: What if the jammer picks some frequencies? (BJ vs PBJ_half vs PBJ_narrow)
+        sir_db = 4;
         mode_str = ST.mode;
         if numel(varargin) >= 1 && ~isempty(varargin{1}), sir_db   = double(varargin{1}); end
         if numel(varargin) >= 2 && ~isempty(varargin{2}), mode_str = char(string(varargin{2})); end
@@ -143,12 +173,13 @@ switch action
 
         plot_pbj_trio(r_bj, r_half, r_nar, sir_db);
         dt = toc(t_sec);
-        log_timing('Demo 4: PBJ Focus', t_clk, dt, 55, sprintf('SIR %+g dB: BJ=%.2e vs PBJ_nar=%.2e', sir_db, r_bj.ber, r_nar.ber));
-        print_wall_clock('Demo 4 (PBJ: BJ vs PBJ_half vs PBJ_narrow)', dt);
+        log_timing('5. PBJ Concentration', t_clk, dt, 0, sprintf('SIR %+g dB: BJ=%.2e vs PBJ_nar=%.2e', sir_db, r_bj.ber, r_nar.ber));
+        print_wall_clock('Demo 5 (PBJ: BJ vs PBJ_half vs PBJ_narrow)', dt);
         out = struct('bj', r_bj, 'pbj_half', r_half, 'pbj_narrow', r_nar, 'wall_sec', dt);
+        hold_if_recording();
 
-    case 'demo5'
-        % Demo 5: Classical OFDM vs Interleaved OFDM-IM (Stride-12) — 5-frame fast average
+    case {'demo6_im', 'demo5'}
+        % Demo 6: Can we defend against that? (Classical OFDM vs Interleaved OFDM-IM, 5-frame avg)
         jam = 'PBJ_narrow';
         sir_db = 9;
         mode_str = ST.mode;
@@ -172,9 +203,10 @@ switch action
 
         plot_ofdm_vs_im(r_cls, r_im, jam, sir_db, n_avg);
         dt = toc(t_sec);
-        log_timing('Demo 5: OFDM vs IM', t_clk, dt, 70, sprintf('%s %+g dB (5-fr): Cls=%.2e vs IM=%.2e', jam, sir_db, r_cls.ber, r_im.ber));
-        print_wall_clock(sprintf('Demo 5 (OFDM vs OFDM-IM under %s, 5-fr avg)', jam), dt);
+        log_timing('6. OFDM-IM Defense', t_clk, dt, 0, sprintf('%s %+g dB (5-fr): Cls=%.2e vs IM=%.2e', jam, sir_db, r_cls.ber, r_im.ber));
+        print_wall_clock(sprintf('Demo 6 (OFDM vs OFDM-IM under %s, 5-fr avg)', jam), dt);
         out = struct('classical', r_cls, 'ofdm_im', r_im, 'wall_sec', dt);
+        hold_if_recording();
 
     otherwise
         error('demo_g4_5acts_eval: unknown action "%s".', action);
@@ -190,8 +222,9 @@ end
         ST.P = ofdm_config('M', 4);
         ST.IM = im_config('im_4_3_4qam', 'Interleave', true);
         ST.img_tx = make_demo_bitmap(96, 100);
+        img_for_tx = flipud(ST.img_tx);   % Map top image rows to +26 (top spectrum) & bottom rows to -26 (bottom spectrum)
         ST.scram = logical(randi(RandStream('mt19937ar', 'Seed', 202604), [0 1], numel(ST.img_tx), 1));
-        ST.tx_bits = xor(logical(ST.img_tx(:)), ST.scram);   % PRBS scrambler (like 802.11a) prevents all-zero PAPR spikes
+        ST.tx_bits = xor(logical(img_for_tx(:)), ST.scram);   % PRBS scrambler (like 802.11a) prevents all-zero PAPR spikes
 
         [ST.tx_frame_cls, ST.tx_sym_cls] = build_custom_ofdm_frame(ST.P, ST.tx_bits);
         [ST.tx_frame_im,  ST.tx_sym_im]  = build_custom_im_frame(ST.P, ST.IM, ST.tx_bits);
@@ -231,9 +264,17 @@ end
             'max_hw_retry', 1, 'max_blocks', 30, 'flush_quiet', 4));
         if isempty(ST.radio_Tx) || isempty(ST.radio_Rx)
             [ST.radio_Tx, ST.radio_Rx] = acq_init_radios(ST.P, hw);
-            % 1) Receive-only sweep BEFORE any transmission: pick the carrier with the lowest worst-case burst
-            cand_fc = [905, 910, 915, 920, 921, 922, 923, 924] * 1e6;
-            [T_scan, best_fc] = scan_channels(ST.radio_Rx, cand_fc, 0.35, 2);
+            % 1) Receive-only sweep BEFORE any transmission: avoid Groups 1-3 & 5-8 (875,885,895,915,925,935,945 MHz)
+            %    Sweep Group 4 (905 MHz), out-of-band 855 & 955 MHz, plus clean guard channels (860, 865, 910, 960 MHz)
+            cand_fc = [905, 855, 955, 860, 865, 910, 960] * 1e6;
+            try
+                [T_scan, best_fc] = scan_channels(ST.radio_Rx, cand_fc, 0.35, 2);
+            catch ME_scan
+                fprintf('[Setup] Channel sweep UDP hiccup (%s) -> resetting RX & retrying once...\n', ME_scan.message);
+                try release(ST.radio_Rx); catch, end
+                pause(0.3);
+                [T_scan, best_fc] = scan_channels(ST.radio_Rx, cand_fc, 0.35, 2);
+            end
             fprintf('[Setup] Channel sweep (receive only, cleanest first):\n');
             disp(T_scan);
             ST.P.fc = best_fc;
@@ -309,6 +350,29 @@ end
             label, dt, cum_t, char(datetime('now', 'Format', 'HH:mm:ss.SSS')));
     end
 
+    function hold_if_recording()
+        % Optional display hold when recording a demo video (set G4_DEMO_HOLD_SEC=9.5); 0 s in normal live runs
+        hs = str2double(getenv('G4_DEMO_HOLD_SEC'));
+        if isfinite(hs) && hs > 0
+            drawnow;
+            f_cur = [];
+            try
+                f_cur = gcf;
+                movegui(f_cur, 'center');
+                figure(f_cur);
+                drawnow;
+            catch
+            end
+            if ~isempty(ST.radio_Rx)
+                try release(ST.radio_Rx); catch, end
+            end
+            pause(hs);
+            if strcmp(getenv('G4_DEMO_CLOSE_AFTER_HOLD'), '1') && ~isempty(f_cur) && isvalid(f_cur)
+                try close(f_cur); drawnow; catch, end
+            end
+        end
+    end
+
     function T = report_wall_clock()
         if isempty(ST.timings)
             fprintf('[Timing] No demo sections have been run yet.\n');
@@ -318,54 +382,37 @@ end
         secs  = string({ST.timings.section})';
         clks  = string({ST.timings.clock})';
         execs = [ST.timings.exec_sec]';
-        talks = [ST.timings.talk_budget_sec]';
         dets  = string({ST.timings.detail})';
         cum_e = cumsum(execs);
 
         secs(end+1)  = "TOTAL (All Sections)";
         clks(end+1)  = string(char(datetime('now', 'Format', 'HH:mm:ss.SSS')));
         execs(end+1) = sum(execs);
-        talks(end+1) = sum(talks);
         cum_e(end+1) = sum(execs(1:end-1));
-        dets(end+1)  = sprintf('Wall-clock elapsed since Setup: %.2f s (5-min limit = 300 s)', toc(ST.t_master));
+        dets(end+1)  = sprintf('Wall-clock elapsed since Setup: %.2f s', toc(ST.t_master));
 
-        T = table(secs, clks, round(execs, 2), round(cum_e, 2), talks, dets, ...
-            'VariableNames', {'Section', 'WallClock_Start', 'Exec_sec', 'Cum_Exec_sec', 'Talk_Budget_sec', 'Notes'});
+        T = table(secs, clks, round(execs, 2), round(cum_e, 2), dets, ...
+            'VariableNames', {'Section', 'WallClock_Start', 'Exec_sec', 'Cum_Exec_sec', 'Notes'});
         fprintf('\n==================== LIVE DEMO WALL-CLOCK TIMING REPORT ====================\n');
         disp(T);
         fprintf('Total MATLAB execution time : %6.2f s\n', execs(end));
-        fprintf('Recommended talk + Q&A plan : %6.0f s (5:00)\n', talks(end));
-        fprintf('Actual elapsed wall-clock   : %6.2f s (remaining of 300 s: %.1f s)\n', ...
-            toc(ST.t_master), 300 - toc(ST.t_master));
+        fprintf('Actual elapsed wall-clock   : %6.2f s\n', toc(ST.t_master));
         fprintf('============================================================================\n');
 
-        % Compact visual timing chart
-        fig = light_figure('Color', 'w', 'Position', [100 100 920 340]);
-        n_s = numel(ST.timings);
+        % Compact single visual timing chart (measured compute / RF execution time only)
+        light_figure('Color', 'w', 'Position', [180 140 760 380]);
         lbls = string({ST.timings.section});
         ex_v = [ST.timings.exec_sec];
-        tk_v = [ST.timings.talk_budget_sec];
-        tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+        n_s  = numel(lbls);
 
-        nexttile(1);
         barh(1:n_s, ex_v, 'FaceColor', [0.12 0.48 0.80]);
         set(gca, 'YTick', 1:n_s, 'YTickLabel', lbls, 'YDir', 'reverse', 'TickLabelInterpreter', 'none');
         grid on; xlabel('MATLAB Wall-Clock Execution Time (s)');
-        title(sprintf('Measured Compute / RF Time (Total = %.2f s)', sum(ex_v)));
+        title(sprintf('Measured Live Demo Execution Time (Total = %.2f s)', sum(ex_v)), 'FontWeight', 'bold');
         for k = 1:n_s
-            text(ex_v(k) + max(ex_v)*0.02, k, sprintf('%.2f s', ex_v(k)), 'VerticalAlignment', 'middle', 'FontSize', 9);
+            text(ex_v(k) + max(ex_v)*0.02, k, sprintf('%.2f s', ex_v(k)), 'VerticalAlignment', 'middle', 'FontSize', 9.5);
         end
-        xlim([0, max(ex_v) * 1.25 + 0.1]);
-
-        nexttile(2);
-        barh(1:n_s, tk_v, 'FaceColor', [0.16 0.62 0.42]);
-        set(gca, 'YTick', 1:n_s, 'YTickLabel', lbls, 'YDir', 'reverse', 'TickLabelInterpreter', 'none');
-        grid on; xlabel('Recommended On-Site Speaking Budget (s)');
-        title(sprintf('5-Minute Live Demo Time Budget (Total = %d s)', round(sum(tk_v))));
-        for k = 1:n_s
-            text(tk_v(k) + 2, k, sprintf('%d s', round(tk_v(k))), 'VerticalAlignment', 'middle', 'FontSize', 9);
-        end
-        xlim([0, max(tk_v) * 1.25]);
+        xlim([0, max(ex_v) * 1.22 + 0.1]);
     end
 
     function R = run_single_frame(wf_name, jam_name, sir_db, mode_str, seed, f_res_hz, K_pil, use_mrc, strict_sync, is_demo1)
@@ -409,7 +456,7 @@ end
                 txi_in = [];
             end
             % Direct nominal TX SIR — exact same convention as run_39 / run_43 / run_60!
-            [x_dual, ~] = acq_txinject(tx_frame, P, txi_in, seed + 1e6, true);
+            [x_dual, tx_info] = acq_txinject(tx_frame, P, txi_in, seed + 1e6, true);
             if strict_sync && ~isempty(txi_in)
                 % The 2901 starts TX2 later than TX1 by a random 44-103 samples (measured over the air,
                 % typically ~60). Send the 160-sample preamble jammer 60 samples early so that it lands on
@@ -438,11 +485,13 @@ end
             live_ok = false;
             tx_buf = repmat(x_dual, hw.n_copies, 1);
             t_frame_cap = tic;
+            t_cap_lim = 4.5;
+            if is_demo1, t_cap_lim = 2.5; end
             n_hw_fail = 0;
 
             try
                 for rec = 1:max_tries
-                    if rec > 1 && toc(t_frame_cap) > 4.5
+                    if rec > 1 && toc(t_frame_cap) > t_cap_lim
                         break;
                     end
                     cap = acq_capture_raw(ST.radio_Tx, ST.radio_Rx, tx_buf, gate_cur, P, hw);
@@ -509,7 +558,7 @@ end
                     R.sync_ok = true;
                     R = decode_and_pack(R, double(cap.rx(:)), S.start, P, IM, ST.tx_bits, tx_sym, is_im, false, ST.scram, use_mrc);
                     return;
-                elseif strict_sync && best_pay_ok
+                elseif strict_sync && is_lts_jam && best_pay_ok
                     s_vis = cap.g;
                     if S.in_buffer && isfinite(S.start), s_vis = S.start; end
                     R.seg = double(cap.rx(max(1, s_vis - 100) : min(numel(cap.rx), s_vis + P.frame_len + 99)));
@@ -519,7 +568,13 @@ end
 
             % Last-resort zero-crash safety airbag: fall back seamlessly to REPLAY/SIM
             if ~live_ok
-                fprintf('[LIVE Backup] %s could not capture after %d tries -> REPLAY backup.\n', jam_name, max_tries);
+                b_lts = NaN; b_pkr = NaN;
+                if ~isempty(best_S)
+                    b_lts = get_field_or(best_S, 'lts_sim', NaN);
+                    b_pkr = get_field_or(best_S, 'peak_ratio', NaN);
+                end
+                fprintf('[LIVE Backup] %s failed after %d tries (lts_sim=%.2f, peak_ratio=%.1f, pay_ok=%d, backoff=%.1f dB) -> REPLAY backup.\n', ...
+                    jam_name, max_tries, b_lts, b_pkr, double(best_pay_ok), tx_info.backoff_db);
                 R = run_single_frame(wf_name, jam_name, sir_db, 'REPLAY (Real 2920 IQ)', seed, f_res_hz, K_pil, use_mrc, strict_sync, is_demo1);
                 R.src_str = 'LIVE->REPLAY Backup';
                 return;
@@ -625,20 +680,11 @@ if ~is_im
         Y_pow = Y_pow + abs(Y).^2;
     end
     R.spec_db = 10 * log10(Y_pow / P.num_ofdm_sym + 1e-12);
+    R.mrc_w   = [0.25; 0.25; 0.25; 0.25];
 
-    if use_mrc
-        amp_err = mean((abs(Y_pil) - 1).^2, 2);
-        lts_err = abs(D.H_lts1(P.pilot_idx) - D.H_lts2(P.pilot_idx)).^2 ./ (2 * abs(D.H_avg(P.pilot_idx)).^2 + 1e-9);
-        sig2 = amp_err + lts_err;
-        w = 1 ./ (sig2 + 1e-4);
-        if min(sig2) < 0.08
-            w(sig2 > max(5 * min(sig2), 0.06)) = 0;
-        end
-        if sum(w) <= 0, w = ones(4, 1); end
-        w = w / sum(w);
-        cpe_mrc = angle((w.' * Y_pil).');
-        rx_eq = D.rx_data_eq .* exp(-1j * cpe_mrc.');
-        rx_bits = logical(qamdemod(rx_eq(:), P.M, 'OutputType', 'bit', 'UnitAveragePower', true));
+    if double(use_mrc) == 1
+        [rx_eq, rx_bits, w] = apply_blind_mrc(D, Y_pil, P);
+        R.mrc_w = w;
     else
         rx_eq   = D.rx_data_pt;
         rx_bits = logical(D.rx_bits(:));
@@ -690,13 +736,53 @@ if ~is_im
 end
 
 if xor_to_demo
-    disp_bits = xor(logical(demo_bits(:)), err_mask);
+    err_2d = flipud(reshape(err_mask, 96, 100));
+    R.img_rx = xor(logical(reshape(demo_bits, 96, 100)), err_2d);
 elseif ~isempty(demo_bits)
-    disp_bits = xor(rx_bits(:), logical(demo_bits(:)));   % Descramble PRBS back to "G4 / OFDM"
+    disp_bits = xor(rx_bits(:), logical(demo_bits(:)));   % Descramble PRBS
+    R.img_rx = flipud(reshape(disp_bits, 96, 100));       % Flip back so top of spectrum (+26) = top of "G4 / OFDM"
 else
-    disp_bits = rx_bits;
+    R.img_rx = flipud(reshape(rx_bits, 96, 100));
 end
-R.img_rx = reshape(disp_bits, 96, 100);
+
+% Pair mode (use_mrc == 2): also demodulate the EXACT SAME captured IQ frame with Blind Pilot-Health MRC
+if ~is_im && double(use_mrc) == 2
+    R_m = R;
+    R_m.use_mrc = true;
+    [rx_eq_m, rx_bits_m, w_m] = apply_blind_mrc(D, Y_pil, P);
+    em_m = (rx_bits_m(:) ~= logical(ref_bits(:)));
+    R_m.mrc_w   = w_m;
+    R_m.n_err   = sum(em_m);
+    R_m.n_bits  = numel(ref_bits);
+    R_m.ber     = R_m.n_err / R_m.n_bits;
+    R_m.rx_eq   = rx_eq_m;
+    R_m.evm_mat = abs(rx_eq_m - ref_sym);
+    ep_m = mean(abs(rx_eq_m(:) - ref_sym(:)).^2);
+    R_m.mer_db  = 10 * log10(sig_pow / max(ep_m, 1e-12));
+    if xor_to_demo
+        R_m.img_rx = xor(logical(reshape(demo_bits, 96, 100)), flipud(reshape(em_m, 96, 100)));
+    elseif ~isempty(demo_bits)
+        R_m.img_rx = flipud(reshape(xor(rx_bits_m(:), logical(demo_bits(:))), 96, 100));
+    else
+        R_m.img_rx = flipud(reshape(rx_bits_m, 96, 100));
+    end
+    R.mrc = R_m;
+end
+end
+
+function [rx_eq, rx_bits, w] = apply_blind_mrc(D, Y_pil, P)
+amp_err = mean((abs(Y_pil) - 1).^2, 2);
+lts_err = abs(D.H_lts1(P.pilot_idx) - D.H_lts2(P.pilot_idx)).^2 ./ (2 * abs(D.H_avg(P.pilot_idx)).^2 + 1e-9);
+sig2 = amp_err + lts_err;
+w = 1 ./ (sig2 + 1e-4);
+if min(sig2) < 0.08
+    w(sig2 > max(5 * min(sig2), 0.06)) = 0;
+end
+if sum(w) <= 0, w = ones(4, 1); end
+w = w / sum(w);
+cpe_mrc = angle((w.' * Y_pil).');
+rx_eq = D.rx_data_eq .* exp(-1j * cpe_mrc.');
+rx_bits = logical(qamdemod(rx_eq(:), P.M, 'OutputType', 'bit', 'UnitAveragePower', true));
 end
 
 % ===================== DEMO PLOTS =====================
@@ -717,22 +803,42 @@ for k = 1:numel(Rs)
         [S_stft, f_ax, t_ax] = stft(R.seg, 1e6, 'Window', hann(64), 'OverlapLength', 48, 'FFTLength', 128);
         P_db = 20 * log10(abs(S_stft) + 1e-12);
         P_db = P_db - max(P_db(:));
-        imagesc(t_ax * 1e3, f_ax / 1e3, P_db, [-45 0]);
+        imagesc(t_ax * 1e3, f_ax / 1e3, P_db, [-32 0]);
         axis xy; colormap(gca, 'turbo'); ylim([-500 500]);
     end
     if k == 1 || k == 6, ylabel('Freq (kHz)'); end
     if k >= 6, xlabel('Time (ms)'); end
+    bkp_tag = '';
+    if contains(R.src_str, 'Backup')
+        bkp_tag = ' [REPLAY]';
+    end
     if strcmp(jlist{k}, 'Clean')
-        ttl = sprintf('Clean | BER=%.1e', R.ber);
+        ttl = sprintf('Clean | BER=%.1e%s', R.ber, bkp_tag);
     elseif isnan(R.ber)
-        ttl = sprintf('%s | SYNC FAIL', jlist{k});
+        ttl = sprintf('%s | SYNC FAIL%s', jlist{k}, bkp_tag);
     else
-        ttl = sprintf('%s | BER=%.2e', jlist{k}, R.ber);
+        ttl = sprintf('%s | BER=%.2e%s', jlist{k}, R.ber, bkp_tag);
     end
     title(ttl, 'Interpreter', 'none', 'FontSize', 9.5, 'FontWeight', 'bold');
 end
+cb = colorbar;
+cb.Layout.Tile = 'east';
+cb.Label.String = 'Normalized STFT Power (dB, rel. peak)  [Blue = Noise Floor, Red = Peak Power]';
+cb.Label.FontSize = 9.5;
+cb.Label.FontWeight = 'bold';
+n_bkp = sum(cellfun(@(r) contains(r.src_str, 'Backup'), Rs));
+hdr_src = Rs{1}.src_str;
+for k = 1:numel(Rs)
+    if ~contains(Rs{k}.src_str, 'Backup')
+        hdr_src = Rs{k}.src_str;
+        break;
+    end
+end
+if n_bkp > 0 && ~contains(hdr_src, 'Backup')
+    hdr_src = sprintf('%s, %d/%d REPLAY', hdr_src, n_bkp, numel(Rs));
+end
 sgtitle(sprintf('Demo 1 — All 10 Jamming Type Waveforms (STFT Fingerprints @ Frame-avg SIR %+g dB, [%s])', ...
-    sir_db, Rs{1}.src_str), 'FontSize', 12.5, 'FontWeight', 'bold', 'Interpreter', 'none');
+    sir_db, hdr_src), 'FontSize', 12.5, 'FontWeight', 'bold', 'Interpreter', 'none');
 end
 
 function plot_clean_sts_lts(r_cln, r_sts, r_lts, sir_db)
@@ -848,6 +954,70 @@ sgtitle(sprintf('Demo 3 — K=%d Pilot_only @ f_res=%g Hz, SIR %+g dB (%s) [%s]'
     K_pil, f_res, R.favg_sir, def_str, R.src_str), 'FontSize', 12.5, 'FontWeight', 'bold', 'Interpreter', 'none');
 end
 
+function plot_pilot_protection(r_std, r_mrc, K_pil, f_res)
+light_figure('Color', 'w', 'Position', [70 60 1180 660]);
+if ~r_std.sync_ok
+    text(0.5, 0.5, {'FRAME LOST', '(SYNC FAILED)'}, 'HorizontalAlignment', 'center', ...
+        'FontSize', 16, 'FontWeight', 'bold', 'Color', [0.85 0.15 0.15]);
+    axis off;
+    return;
+end
+tiledlayout(2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+ipts = qammod((0:3)', 4, 'UnitAveragePower', true);
+
+% 1. Top-Left: Standard CPE Constellation
+nexttile(1);
+hi1 = r_std.evm_mat > 0.45;
+hold on;
+scatter(real(r_std.rx_eq(~hi1)), imag(r_std.rx_eq(~hi1)), 10, [0.15 0.45 0.85], 'filled', 'MarkerFaceAlpha', 0.45, 'DisplayName', 'Clean / low-error');
+if any(hi1(:))
+    scatter(real(r_std.rx_eq(hi1)), imag(r_std.rx_eq(hi1)), 14, [0.88 0.2 0.2], 'filled', 'MarkerFaceAlpha', 0.65, 'DisplayName', 'Jammed / high-error');
+end
+plot(real(ipts), imag(ipts), 'kx', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ideal 4-QAM');
+hold off; grid on; axis equal; xlim([-2 2]); ylim([-2 2]);
+xlabel('In-Phase (I)'); ylabel('Quadrature (Q)'); legend('Location', 'northeast', 'FontSize', 8);
+title(sprintf('Standard CPE (Equal Pilot Weights [0.25, 0.25, 0.25, 0.25])\nMER = %.1f dB', r_std.mer_db), ...
+    'FontWeight', 'bold', 'Color', [0.78 0.12 0.12]);
+
+% 2. Top-Right: Blind Pilot-Health MRC Constellation
+nexttile(2);
+hi2 = r_mrc.evm_mat > 0.45;
+hold on;
+scatter(real(r_mrc.rx_eq(~hi2)), imag(r_mrc.rx_eq(~hi2)), 10, [0.15 0.45 0.85], 'filled', 'MarkerFaceAlpha', 0.45, 'DisplayName', 'Clean / low-error');
+if any(hi2(:))
+    scatter(real(r_mrc.rx_eq(hi2)), imag(r_mrc.rx_eq(hi2)), 14, [0.88 0.2 0.2], 'filled', 'MarkerFaceAlpha', 0.65, 'DisplayName', 'Jammed / high-error');
+end
+plot(real(ipts), imag(ipts), 'kx', 'MarkerSize', 10, 'LineWidth', 2, 'DisplayName', 'Ideal 4-QAM');
+hold off; grid on; axis equal; xlim([-2 2]); ylim([-2 2]);
+xlabel('In-Phase (I)'); ylabel('Quadrature (Q)'); legend('Location', 'northeast', 'FontSize', 8);
+w = r_mrc.mrc_w(:);
+title(sprintf('Blind Pilot-Health MRC (Auto Weights [%.2f, %.2f, %.2f, %.2f])\nMER = %.1f dB  (+%.1f dB gain!)', ...
+    w(1), w(2), w(3), w(4), r_mrc.mer_db, r_mrc.mer_db - r_std.mer_db), ...
+    'FontWeight', 'bold', 'Color', [0.05 0.45 0.18]);
+
+% 3. Bottom-Left: Standard CPE Image
+nexttile(3);
+imagesc(r_std.img_rx); colormap(gca, 'gray'); axis image; set(gca, 'XTick', [], 'YTick', []);
+title(sprintf('Standard CPE — Decoded "G4 / OFDM"\nBER = %.2e (%d / %d bit errors)', ...
+    r_std.ber, r_std.n_err, r_std.n_bits), 'FontWeight', 'bold', 'Color', [0.78 0.12 0.12]);
+
+% 4. Bottom-Right: Blind MRC Image
+nexttile(4);
+imagesc(r_mrc.img_rx); colormap(gca, 'gray'); axis image; set(gca, 'XTick', [], 'YTick', []);
+if r_mrc.n_err == 0 && r_std.n_err > 0
+    badge = sprintf('RESCUED! 0 errors (saved %d bits)', r_std.n_err);
+elseif r_mrc.ber > 0
+    badge = sprintf('BER %.1fx lower (%d -> %d err)', r_std.ber / r_mrc.ber, r_std.n_err, r_mrc.n_err);
+else
+    badge = '0 bit errors';
+end
+title(sprintf('Blind Pilot-Health MRC — Decoded "G4 / OFDM"\nBER = %.2e (%s)', r_mrc.ber, badge), ...
+    'FontWeight', 'bold', 'Color', [0.05 0.45 0.18]);
+
+sgtitle(sprintf('Demo 4 — Pilot Protection: Standard CPE vs. Blind MRC (K=%d/4 Pilots @ %g Hz, Same Frame) [%s]', ...
+    K_pil, f_res, r_std.src_str), 'FontSize', 12.2, 'FontWeight', 'bold', 'Interpreter', 'none');
+end
+
 function plot_pbj_trio(r_bj, r_half, r_nar, sir_db)
 light_figure('Color', 'w', 'Position', [60 60 1240 620]);
 tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -877,7 +1047,7 @@ for k = 1:3
         text(0.5, 0.5, {'FRAME LOST', '(SYNC FAILED)'}, 'HorizontalAlignment', 'center', 'FontSize', 13, 'Color', 'r'); axis off;
     end
 end
-sgtitle(sprintf('Demo 4 — PBJ Concentration Paradox at Equal Total Power (Frame-avg SIR = %+g dB) [%s]', ...
+sgtitle(sprintf('Demo 5 — PBJ Concentration Paradox at Equal Total Power (Frame-avg SIR = %+g dB) [%s]', ...
     sir_db, r_bj.src_str), 'FontSize', 12.5, 'FontWeight', 'bold', 'Interpreter', 'none');
 end
 
@@ -931,12 +1101,13 @@ if r_im.n_err == 0 && r_cls.n_err > 0
 elseif r_im.ber > 0
     gain_str = sprintf(' | BER Reduction: %.1fx', r_cls.ber / r_im.ber);
 end
-sgtitle(sprintf('Demo 5 — Classical OFDM vs. Stride-12 OFDM-IM under %s (TX SIR %+g dB, Equal 9,600 b/f)%s', ...
+sgtitle(sprintf('Demo 6 — Classical OFDM vs. Stride-12 OFDM-IM under %s (TX SIR %+g dB, Equal 9,600 b/f)%s', ...
     jam, sir_db, gain_str), 'FontSize', 12.5, 'FontWeight', 'bold', 'Interpreter', 'none');
 end
 
 function ok = check_payload_present(rx, S, P, gate)
-% Verify full OFDM payload is actually present (rejects cropped tails / empty blue frames)
+% Verify full OFDM payload is actually present (rejects cropped tails / empty blue frames).
+% Uses quiet-air gate (NOT rx(s-90:s-11), which contains continuous jammer under active='all').
 ok = false;
 if ~S.in_buffer || ~isfinite(S.start), return; end
 s = round(S.start);
@@ -949,11 +1120,7 @@ mid = floor(n_pay / 2);
 rms_h1 = sqrt(mean(abs(pay(1:mid)).^2));
 rms_h2 = sqrt(mean(abs(pay(mid+1:end)).^2));
 rms_all = sqrt(mean(abs(pay).^2));
-noise_rms = gate / 5;
-if s > 95
-    noise_rms = max(sqrt(mean(abs(rx(s-90 : s-11)).^2)), 1e-6);
-end
-ok = (rms_all > max(2.5 * noise_rms, 0.4 * gate)) && (min(rms_h1, rms_h2) > 0.35 * rms_all);
+ok = (rms_all > 0.45 * gate) && (min(rms_h1, rms_h2) > 0.35 * rms_all);
 end
 
 % ===================== SCENARIO & BITMAP HELPERS =====================
