@@ -1,0 +1,186 @@
+% ==============================================================================
+% Appendices A--C: Derivations, Parameters, and Quality Diagnostics (Compact)
+% Compatible with IEEEtran (two-column) via \input{appendices}
+% ==============================================================================
+
+\appendices
+
+\section{Mathematical Derivations}
+\label{app:deriv}
+
+\subsection{Analytical BER, LS Channel Estimation Loss, and Power Concentration}
+For uncoded square $M$-QAM over an AWGN channel with per-subcarrier effective signal-to-interference-plus-noise ratio (SINR) $\gamma$, the Gray-coded bit error rate (BER) is approximated by
+\begin{equation}
+f(\gamma) \approx \frac{4}{\log_2 M}\!\left(1 - \frac{1}{\sqrt{M}}\right) Q\!\left(\sqrt{c_M \gamma}\right),
+\label{eq:app_qam_ber}
+\end{equation}
+where $c_M = \frac{3}{M - 1}$ is the constellation minimum-distance factor ($c_4 = 1$ for 4-QAM; $c_{16} = 1/5$ for 16-QAM) and $Q(x) = \frac{1}{\sqrt{2\pi}}\int_x^\infty e^{-t^2/2}\,dt$.
+
+In Lab~5, averaging the two LTS symbols produces the least-squares (LS) channel estimate $\hat{H}(k) = H(k) + \tilde{W}(k)$, where $\text{Var}[\tilde{W}(k)] = \sigma_{\text{tot}}^2 / 2$ and $\sigma_{\text{tot}}^2$ is the per-subcarrier noise-plus-interference variance. To first order during equalization $Y_m(k)/\hat{H}(k)$, this estimation error adds half of the noise-plus-interference variance to each data symbol, scaling effective SINR by $(1 + 1/2)^{-1}$ ($10\log_{10}(1.5) = 1.76~\text{dB}$, reported as $+1.8~\text{dB}$ in Section~\ref{subsec:bench_4qam}).
+
+For a jammer with fixed frame-average $\overline{\text{SIR}} = P_S / P_J$ concentrated on a fraction $\alpha \in (0, 1]$ of subcarriers or time, neglecting background noise gives $\overline{P}_b(\alpha) \propto \alpha\, Q\!\big(\sqrt{\alpha z}\big)$ with $z = c_M \overline{\text{SIR}}$. When $z \ll 1$, $Q(\sqrt{\alpha z}) \approx 0.5$, so $\overline{P}_b(\alpha) \propto \alpha$ is maximized at $\alpha = 1$ (uniform barrage jamming). When $z \gg 1$, reducing $\alpha$ decreases $\sqrt{\alpha z}$ and causes $Q(\sqrt{\alpha z})$ to grow exponentially faster than $\alpha$ decreases, so concentrated jamming ($\alpha < 1$) yields higher BER. Moving from 4-QAM to 16-QAM reduces $c_M$ by $5\times$, shifting the \texttt{BJ}/\texttt{PBJ} crossover rightward by $10\log_{10}(5) = 6.99~\text{dB}$.
+
+\subsection{Preamble Structure, CFO Limits, and Robust Pilot Tracking}
+The 802.11a/g STS occupies only $12$ data tones ($\pm 4, \pm 8, \dots, \pm 24$), so repeating it (\texttt{Spoof\_STS}) concentrates power by $52/12 = 4.33\times$ ($+6.37~\text{dB}$) onto those tones. Autocorrelation at lag $D = 16$ samples ($16~\mu\text{s}$) gives an unambiguous coarse-CFO range of $\pm f_s / (2D) = \pm 31.25~\text{kHz}$ ($\pm 7.8125~\text{kHz}$ for LTS at lag~$64$). Uncompensated residual CFO $f_{\text{res}}$ adds phase drift $2\pi f_{\text{res}} m T_{\text{sym}}$ across data symbol $m = 1,\dots,100$.
+
+Let $z_p(m) = [Y_m(p)/\hat{H}(p)]\,P^*(p)$ be the equalized pilot observation on pilot $p \in \{1,2,3,4\}$ in symbol~$m$, and let $\hat{H}_{\text{LTS},1}(p)$ and $\hat{H}_{\text{LTS},2}(p)$ denote the individual LS estimates from the two LTS symbols:
+\begin{itemize}
+    \item \emph{\texttt{Trimmed-1} (per symbol)}: Using $u_p = z_p(m)/|z_p(m)|$, each pilot is scored by $s_p = \text{median}_{q \neq p}|u_p - u_q| + 0.5\,\big||z_p(m)| - 1\big|$. The pilot $p^* = \arg\max_p s_p$ is dropped, and $\hat{\phi}_m = \arg\!\big(\sum_{p \neq p^*} z_p(m)\big)$.
+    \item \emph{Blind \texttt{MRC} (per frame)}: Each pilot's interference-plus-noise level is estimated without knowledge of the jammer by
+    \begin{equation}
+    \begin{aligned}
+    \hat{\sigma}_p^2 &= \frac{1}{100}\sum_{m=1}^{100}\big(|z_p(m)| - 1\big)^2 \\
+    &\quad + \frac{|\hat{H}_{\text{LTS},1}(p) - \hat{H}_{\text{LTS},2}(p)|^2}{2|\hat{H}(p)|^2}.
+    \end{aligned}
+    \label{eq:app_mrc_var}
+    \end{equation}
+    Weights are set to $w_p = (\hat{\sigma}_p^2 + 10^{-4})^{-1}$. If at least one clean pilot exists ($\min_q \hat{\sigma}_q^2 < 0.08$), any pilot with $\hat{\sigma}_p^2 > \max(5\min_q \hat{\sigma}_q^2,\; 0.06)$ is set to $w_p = 0$. After normalizing $\sum_p w_p = 1$, $\hat{\phi}_m = \arg\!\big(\sum_{p=1}^4 w_p z_p(m)\big)$.
+\end{itemize}
+
+\subsection{Subcarrier-Interleaved OFDM-IM Detection}
+In \texttt{OFDM-IM (4,3,4-QAM)}, each of the $g = 12$ interleaved subblocks ($b \in \{1,\dots,12\}$, tones $\{b, b+12, b+24, b+36\}$) activates $k = 3$ of $n = 4$ tones scaled by $\sqrt{4/3}$ ($+1.25~\text{dB}$) to maintain unit average per-tone power, carrying $p = 8~\text{bits/subblock}$ ($2^p = 256$ candidate vectors $\mathbf{x} \in \mathcal{X}_{\text{cand}}$). After pilot phase correction, joint maximum-likelihood (ML) detection decodes each subblock as
+\begin{equation}
+\hat{\mathbf{x}}_b = \arg\min_{\mathbf{x} \in \mathcal{X}_{\text{cand}}} \left\|\mathbf{y}_b - \hat{\mathbf{h}}_b \odot \mathbf{x}\right\|_2^2,
+\label{eq:app_im_ml}
+\end{equation}
+where $\mathbf{y}_b$ and $\hat{\mathbf{h}}_b$ are the $4 \times 1$ received and estimated channel vectors for subblock~$b$, and $\odot$ denotes element-wise multiplication. Verification against~\cite{kaplan2020itnac} computes the analytical average bit error probability (ABEP) union bound over all candidate pairs using the $L$-tap Rayleigh subblock covariance matrix.
+
+\subsection{Jamming Waveform Generation}
+Let $w[n] \sim \mathcal{CN}(0, 1)$ denote unit-variance complex Gaussian noise over sample index $n = 0, \dots, N_{\text{tot}}-1$ at sample rate $f_s$, let $W[q] = \mathcal{F}\{w[n]\}$ be its $N_{\text{tot}}$-point discrete Fourier transform (DFT) at frequency bin $f_q \in [-f_s/2, f_s/2)$ with inverse DFT $\mathcal{F}^{-1}\{\cdot\}$, and let $\mathbf{1}_{(\cdot)}$ denote the indicator function. Each unscaled jamming waveform $z[n]$ in Section~\ref{subsec:platform_scenarios} is generated as follows:
+\begin{itemize}
+    \item \emph{\texttt{BJ}}: Wideband Gaussian noise, $z[n] = w[n]$.
+    \item \emph{\texttt{PBJ\_narrow} and \texttt{PBJ\_half}}: Frequency-domain rectangular bandpass filtering, $z[n] = \mathcal{F}^{-1}\!\big\{W[q]\cdot \mathbf{1}_{|f_q - f_{\text{off}}| \le B/2}\big\}$.
+    \item \emph{\texttt{Sweep}}: Baseband band-limited noise ($|f_q| \le B_0/2$) modulated by a sawtooth frequency $f_{\text{sw}}[n] = f_{\text{off}} + B_{\text{ofdm}}\!\left(\frac{(n+n_0)\bmod N_{\text{sw}}}{N_{\text{sw}}} - \frac{1}{2}\right)$ with period $N_{\text{sw}} = T_{\text{sw}} f_s$ and random sample offset $n_0$:
+    \begin{equation}
+    \begin{aligned}
+    z[n] &= \mathcal{F}^{-1}\!\big\{W[q]\cdot \mathbf{1}_{|f_q| \le B_0/2}\big\} \\
+    &\quad \times \exp\!\left(j\frac{2\pi}{f_s}\sum_{i=0}^{n} f_{\text{sw}}[i]\right).
+    \end{aligned}
+    \label{eq:app_sweep_wf}
+    \end{equation}
+    \item \emph{\texttt{Pulse}}: Periodic time-gated noise, $z[n] = w[n]\cdot \mathbf{1}_{((n+n_0)\bmod N_p) < d N_p}$, with period $N_p = 1{,}000$ samples ($1~\text{ms}$), duty cycle $d$, and random sample offset $n_0$.
+    \item \emph{\texttt{AJ} and \texttt{Pilot\_only} ($K = 1\dots 4$)}: Frequency-domain weighting by a $64$-point subcarrier amplitude mask $a(k)$ mapped to the nearest subcarrier bin $k(f_q)$: $z[n] = \mathcal{F}^{-1}\!\big\{W[q]\cdot a(k(f_q))\big\}$ (using Kaplan's $1{:}2$ mask for \texttt{AJ}, or $a(k) = 1$ on the $K$ targeted pilots and $0$ elsewhere for \texttt{Pilot\_only}).
+    \item \emph{\texttt{Random}}: OFDM-aligned symbol-wise hopping, where each active subcarrier in each $80$-sample symbol is independently loaded with $\mathcal{CN}(0, 1)$ noise with probability $0.25$ (and $0$ otherwise), followed by a $64$-point IFFT and $16$-sample CP.
+    \item \emph{Time-Selective (\texttt{STS\_only}, \texttt{LTS\_only}, \texttt{Preamble\_all}, \texttt{Payload\_only})}: Wideband noise $w[n]$ multiplied by a binary window $\mathbf{1}_{n \in \mathcal{W}}$ covering only the targeted sample interval $\mathcal{W}$ relative to the frame start.
+    \item \emph{Preamble Spoofing (\texttt{Spoof\_STS}, \texttt{Spoof\_LTS}, \texttt{Spoof\_Preamble})}: Periodic repetition of the valid Lab~5 time-domain STS, LTS, or STS+LTS sequence from a random sample offset.
+\end{itemize}
+Finally, with active-sample power $P_{\text{on}} = \frac{1}{|\mathcal{O}|}\sum_{i \in \mathcal{O}}|z[i]|^2$ over the active set $\mathcal{O}$, every waveform is scaled to match the target in-burst SIR relative to the average desired OFDM frame power $P_{\text{ref}}$:
+\begin{equation}
+z_{\text{tx}}[n] = z[n]\sqrt{\frac{P_{\text{ref}}}{P_{\text{on}}\cdot 10^{\text{SIR}_{\text{in-burst}}/10}}}.
+\label{eq:app_sir_norm}
+\end{equation}
+
+\section{Detailed Experiment Parameters and Hardware Setup}
+\label{app:params}
+
+Tables~\ref{tab:b1}--\ref{tab:b4} list the complete receiver thresholds, jamming scenarios, channel models, and Dual-TX hardware settings used across all experiments.
+
+\begin{table}[t]
+\centering
+\caption{Lab~5 Synchronization and Receiver Thresholds}
+\label{tab:b1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Setting / Value} \\
+\midrule
+Amplitude trigger gate & $4\times$ calibrated RX noise peak ($10$ quiet blocks) \\
+DC offset removal & Mean of prepended quiet samples $11\text{--}90$ \\
+Coarse / fine CFO lags & STS lag $16$ ($\pm 31.25~\text{kHz}$); LTS lag $64$ ($\pm 7.8125~\text{kHz}$) \\
+LTS detection threshold & Matched-filter two-peak / median ratio $> 8$ \\
+Two-LTS similarity check & Normalized correlation $\text{lts\_sim} > 0.9$ \\
+Quiet-pad and CP checks & Pre-frame / STS power $< 0.1$; CP factor $0.5$ \\
+Genie timing tolerance & $[-8, +2]$ samples relative to true frame start \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{Jamming Scenario Specifications}
+\label{tab:b2}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.50\textwidth}@{}}
+\toprule
+\textbf{Scenario} & \textbf{Type / Target} & \textbf{Key Parameters} \\
+\midrule
+\texttt{BJ} & Full-band Gaussian noise & $64$ FFT bins ($52$ active subcarriers, $4$ pilots). \\
+\texttt{PBJ\_narrow} & Narrowband noise (data only) & $f_{\text{off}} = +218.75~\text{kHz}$, $B = 100~\text{kHz}$ ($7$ data tones, $0$ pilots). \\
+\texttt{PBJ\_half} & Half-band noise (lower half) & $f_{\text{off}} = -203.125~\text{kHz}$, $B = 406.25~\text{kHz}$ ($24$ data tones, $2$ pilots). \\
+\texttt{Sweep} & Linear FM chirp ($812.5~\text{kHz}$) & $B_0 = 100~\text{kHz}$; default $T_{\text{sw}} = 1~\text{ms}$; speed sweep $20\text{--}20{,}000~\mu\text{s}$. \\
+\texttt{Pulse} & Periodic burst noise & Default $d = 10\%$; duty sweep $d \in \{5, 10, 25, 50, 100\}\%$ at $\overline{\text{SIR}} = +10~\text{dB}$. \\
+\texttt{AJ} & Fixed $1{:}2$ mask (lower half) & $\sqrt{2/3}$ on tones $-26\dots-14$; $\sqrt{4/3}$ on $-13\dots-1$ ($\rho = 0.5$). \\
+\texttt{Random} & Symbol-wise tone hopping & Each active subcarrier jammed with probability $0.25$ per symbol. \\
+\texttt{STS\_only}, \texttt{LTS\_only}, \texttt{Preamble\_all}, \texttt{Payload\_only} & Time-selective burst noise & Active on samples $0\text{--}159$ ($1.92\%$), $160\text{--}319$ ($1.92\%$), $0\text{--}319$ ($3.85\%$), and $320\text{--}8319$ ($96.15\%$), respectively. \\
+\texttt{Pilot\_only} / $K = 1\dots 4$ & Pilot-only narrowband noise & Pilots $\mathcal{P} = \{\pm 7, \pm 21\}$; $K \in \{1,2,3,4\}$ (\texttt{eq\_total} $+10~\text{dB}$, \texttt{eq\_per\_pilot} $+8$ to $+14~\text{dB}$). \\
+\texttt{Spoof\_STS/LTS/Preamble} & Repeated Lab~5 preamble & \texttt{Spoof\_STS}: $12$ data tones ($\pm 4,\dots,\pm 24$); \texttt{Spoof\_LTS}: $52$ active tones. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Simulation and Channel Benchmark Parameters}
+\label{tab:b3}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Benchmark} & \textbf{Parameters} \\
+\midrule
+Lab~5 SIM (\texttt{AWGN\_Lab5}) & $\text{SNR}_0 = 27.6~\text{dB}$, CFO $= 1{,}493~\text{Hz}$, $60\text{--}200$ frames/point \\
+Multipath fading & $6$-tap Rayleigh tapped delay line (within $N_{\text{CP}} = 16$) \\
+Verification vs.~\cite{kaplan2020itnac} & $N = 128$, $N_{\text{CP}} = 16$, $10$-tap Rayleigh, $(4,2)$ BPSK, $\text{SNR} = 30~\text{dB}$ \\
+CFO OTA sweeps & Track~1: $f_{\text{res}} = 0\text{--}400~\text{Hz}$; Track~2: RF LO offset $0\text{--}35~\text{kHz}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Dual-TX USRP Hardware and RX-SIR Offset Settings}
+\label{tab:b4}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Item} & \textbf{Specification} \\
+\midrule
+Radios & USRP-2901 Dual-TX ($30~\text{dB}$, shared LO) $\to$ USRP-2920 RX ($20~\text{dB}$) \\
+DAC back-off & Ch~1 peak $0.7$; Ch~2 scaled independently to avoid clipping \\
+Capture buffer & $50{,}000$ samples/block ($50~\text{ms}$), $3$ copies/trigger, $100$ frames/run \\
+MER definition & $\text{MER (dB)} = -20\log_{10}(\text{EVM})$ over equalized data symbols \\
+RX-SIR offset & $\Delta\text{SIR} = 10\log_{10}(E_{\text{rec}} / E_{\text{rf}})$ via excess $\text{EVM}^2$ sum over $48$ tones; \\
+ & guard $E_{\text{rec}} < 6\,e_{\text{nom}}$ ($e_{\text{nom}} = 48\cdot 10^{-\text{SIR}_{\text{nom}}/10}$) filters 1 outlier \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Quality Checks, Diagnostics, and Supplemental OTA Results}
+\label{app:gates}
+
+\subsection{Measurement Quality Checks and Diagnostic Modes}
+Every OTA measurement run follows four checks: (i)~pre/mid/post jammer-free clean controls confirming link stability ($\Delta\text{MER} \le 1~\text{dB}$, target $\text{MER} > 20~\text{dB}$; one drifted afternoon run on Dec.~12 with a $5~\text{dB}$ drop was flagged and re-measured); (ii)~zero digital clipping on both TX channels; (iii)~bit-exact offline replay of all raw IQ captures (\texttt{replay\_ok} $= 1$ across all OTA test runs); and (iv)~SHA-256 checksum logs for every capture file.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{P05_Appendix_Diagnostics_RxModes_and_Controls.png}
+    \caption{Supplemental diagnostics and quality checks: (a)~trigger/sync drop ($\le 10~\text{dB}$) in \texttt{practical} mode vs.\ genie-aided demodulation, (b)~equal-frame-energy comparison of preamble vs.\ payload jamming in SIM, and (c)~pre/mid/post clean-control MER stability across OTA measurement dates.}
+    \label{fig:app_diag}
+\end{figure*}
+
+Fig.~\ref{fig:app_diag} shows three supporting diagnostics: (a)~in SIM/REC under continuous jamming, \texttt{practical} sync drops to $0\%$ at $\text{SIR} \le 10~\text{dB}$, whereas genie-aided timing isolates demodulation performance; (b)~at equal total frame energy ($\overline{\text{SIR}} \approx 14~\text{dB}$ in SIM), \texttt{BJ\_preamble} ($3.85\%$ of frame length) causes $>2\times 10^5\times$ higher BER than \texttt{BJ\_all}; and (c)~clean-control MER remains within $\pm 0.5~\text{dB}$ across all valid OTA dates.
+
+\subsection{Supplemental CFO and Pilot-Count OTA Results}
+\begin{itemize}
+    \item \emph{RF LO CFO Limit (\texttt{cfo\_pilot\_4vs16}, Track~2)}: Sweeping the transmitter RF LO offset over $\{5, 15, 25, 35\}~\text{kHz}$ ($16$ OTA runs) confirms accurate tracking up to $25~\text{kHz}$ (estimated CFO $26.49~\text{kHz}$, clean 4-QAM $\text{BER} = 0$, 16-QAM $\text{BER} = 5.10\times 10^{-5}$). At $35~\text{kHz}$ (beyond the $\pm 31.25~\text{kHz}$ STS range), coarse CFO wraps to $-26.0~\text{kHz}$, giving $\approx 50\%$ BER ($\text{FER} = 100\%$) even without jamming.
+    \item \emph{Equal Per-Pilot Power Defense (\texttt{pilot\_count\_1to4}, \texttt{eq\_per\_pilot})}: Fixing per-pilot jammer power (nominal TX SIR $+14.0~\text{dB}$ at $K = 1$ to $+8.0~\text{dB}$ at $K = 4$, $f_{\text{res}} = 150~\text{Hz}$), both \texttt{Trimmed-1} and \texttt{MRC} reduce 4-QAM $K = 1$ BER from $4.27\times 10^{-3}$ ($\text{FER} = 20\%$) to $0$ ($\text{FER} = 0\%$). At $K = 3$, \texttt{Trimmed-1} cannot drop three jammed pilots ($\text{BER} = 5.85\times 10^{-3}$, $\text{FER} = 96\%$), while \texttt{MRC} isolates the single clean pilot and reduces BER to $3.13\times 10^{-6}$ ($\text{FER} = 3\%$; 16-QAM drops from $7.14\times 10^{-2}$ to $8.16\times 10^{-3}$).
+\end{itemize}

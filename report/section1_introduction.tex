@@ -1,0 +1,18 @@
+% ==============================================================================
+% Section I: Introduction
+% Compatible with IEEEtran (two-column) via \input{section1_introduction}
+% ==============================================================================
+
+\section{Introduction}
+\label{sec:intro}
+
+Orthogonal frequency-division multiplexing (OFDM) is the foundation of modern wireless standards such as IEEE~802.11 (Wi-Fi) because of its spectral efficiency and simple frequency-domain equalization. However, Wi-Fi-based OFDM relies on fixed Short and Long Training Sequences (STS/LTS) for synchronization and channel estimation, together with four fixed pilot tones for residual carrier frequency offset (CFO) tracking. Targeting these control signals allows a jammer to disrupt the link with much less power than uniform wideband noise.
+
+Existing studies on OFDM jamming and OFDM with index modulation (OFDM-IM)~\cite{kaplan2020itnac} have analyzed barrage, partial-band, and arbitrary jamming mainly through analytical bounds and software simulations. In real radio environments, however, practical impairments, such as antenna-path imbalance, finite synchronization thresholds, channel estimation errors, and hardware CFO, can change which attacks succeed and how much gain a countermeasure actually achieves. Systematic over-the-air (OTA) comparisons across different jamming types and counter-jamming schemes on real software-defined radio (SDR) hardware remain limited.
+
+In this project, we extend the Lab~5 Wi-Fi-based OFDM transceiver to build a three-tier experimental platform combining software simulation (SIM), recorded clean signal with digital jamming injection (REC), and $905~\text{MHz}$ cross-USRP Dual-TX OTA testing. The main contributions of this work are summarized as follows:
+\begin{enumerate}
+    \item \emph{Systematic comparison across jamming types}: We benchmark ten jamming scenarios (barrage, partial-band, chirp-sweep, pulsed, arbitrary, hopping, time-selective preamble, pilot-targeted, and preamble-spoofing attacks) under 4-QAM and 16-QAM, including sweep-speed transitions and residual CFO effects.
+    \item \emph{SIM-to-OTA verification}: Using REC as an intermediate bridge and estimating receiver-side SIR offsets via excess error vector magnitude (EVM), we verify analytical predictions on USRP hardware and identify key differences between ideal models and real RF links.
+    \item \emph{Hardware-evaluated counter-jamming}: We evaluate two hardware defenses directly on Dual-TX OTA captures: receiver-side robust pilot tracking (outlier rejection and maximum-ratio combining [MRC]) against pilot attacks, and equal-rate subcarrier-interleaved OFDM-IM against data-band jamming.
+\end{enumerate}

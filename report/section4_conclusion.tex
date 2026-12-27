@@ -1,0 +1,59 @@
+% ==============================================================================
+% Section IV: Discussion and Conclusion
+% Compatible with IEEEtran (two-column) via \input{section4_conclusion}
+% ==============================================================================
+
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+
+\subsection{Differences Between Ideal Models and Real USRP Hardware}
+\label{subsec:sim_vs_hw}
+
+Comparing our software simulations against the $905~\text{MHz}$ Dual-TX OTA measurements shows four practical differences between software simulation and hardware testing:
+\begin{enumerate}
+    \item \emph{Uncalibrated dual-TX antenna path offset}: Because TX antenna~1 and TX antenna~2 follow distinct wireless paths to USRP-2920, the effective RX SIR differs from the nominal TX setting by $+2.5$ to $+7.5~\text{dB}$ across measurement dates. Aligning each date with the excess-$\text{EVM}^2$ method in Section~\ref{subsec:platform_scenarios} (Table~\ref{tab:b4}) places all OTA curves on a common axis.
+    \item \emph{Burst-aligned vs.\ continuous jamming}: In SIM and REC, the jammer spans the entire receive search window, causing \texttt{practical} synchronization to drop to zero at $\text{SIR} \le 10~\text{dB}$. In Dual-TX OTA, the jammer is transmitted only during each OFDM frame burst (and arrives at a higher effective RX SIR), allowing frames to synchronize at nominal $+5$ to $+10~\text{dB}$.
+    \item \emph{Shared LO vs.\ independent jammer CFO}: Because TX antenna~1 and TX antenna~2 share one LO on the USRP-2901, \texttt{Pilot\_only} interference stays aligned with the four pilot tones even when the RF carrier frequency drifts. In practice, an independent jammer that does not track the transmitter's CFO would be shifted off the pilot tones after receiver CFO correction.
+    \item \emph{Low-SIR channel estimation errors and occasional glitches}: At $-5~\text{dB}$, strong interference during the LTS degrades LS channel estimation and pushes simulated BER above the simplified analytical curves. In hardware, rare single-frame glitches can appear at high SIR (such as the one corrupted frame out of $100$ at \texttt{AJ} $+25~\text{dB}$), and low \texttt{sync\_rate} introduces selection bias in conditional BER.
+\end{enumerate}
+
+\subsection{Summary of Jamming Effects and Counter-Jamming}
+\label{subsec:summary_table}
+
+Table~\ref{tab:summary} summarizes the main findings across all jamming scenarios and the defenses tested on hardware.
+
+\begin{table*}[t]
+\centering
+\caption{Summary of Jamming Scenarios, Key Experimental Findings, and Evaluated Countermeasures}
+\label{tab:summary}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+\textbf{Jamming Group} & \textbf{Key Experimental Finding (OTA / SIM)} & \textbf{Effective Countermeasure} \\
+\midrule
+Concentrated data-band (\texttt{PBJ\_narrow}, \texttt{Pulse}) &
+Low SIR favors uniform \texttt{BJ}; high SIR favors concentrated jamming (16-QAM crossover shifts $+7.5~\text{dB}$; \texttt{Pulse} $d = 5\%$ raises OTA BER by $45.9\times$ at equal energy). &
+Subcarrier-interleaved \texttt{OFDM-IM (4,3,4-QAM)} (OTA \texttt{Pulse} $+5~\text{dB}$: BER reduced by $127.5\times$, \texttt{FER} $100\% \to 3\%$). \\
+\addlinespace
+Dynamic sweep (\texttt{Sweep}) &
+Across $T_u = 64~\mu\text{s}$, fast sweeping raises BER $2.2\times$ at $0~\text{dB}$, but lowers BER $43.9\times$ in OTA ($354\times$ in SIM) at high SIR. &
+Same waveform-level protection; priority depends on operating SIR. \\
+\addlinespace
+Protocol-aware (\texttt{LTS\_only}, \texttt{Spoof\_STS}) &
+\texttt{LTS\_only} lowers \texttt{sync\_rate} to $1\% / 11\%$ using $1/52$ of the energy; \texttt{Spoof\_STS} keeps $100\%$ sync and causes $1.50\%$ BER at $+10~\text{dB}$. &
+Stronger preamble checks and abnormal subcarrier-power detection (future work). \\
+\addlinespace
+Pilot attacks (\texttt{Pilot\_only}, $K = 1$, $f_{\text{res}}$) &
+\texttt{Pilot\_only} causes $19.7\%$ BER with zero data tones hit; $400~\text{Hz}$ residual CFO forces pilot tracking ($49.0\%$ BER if off), where BER is governed mainly by pilot phase error $\Delta\phi_m$; $K = 1$ gives $4.8\times$ higher BER than $K = 4$. &
+Receiver-side \texttt{Trimmed-1} / \texttt{MRC} pilot tracking ($K = 1$ BER reduced by $230\times$; \texttt{eq\_per\_pilot} $K = 3$ \texttt{FER} $93\% \to 3\%$). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Limitations, Future Work, and Conclusion}
+\label{subsec:future_conclusion}
+
+This study uses an uncoded baseband receiver to isolate physical-layer behavior. Three directions remain for future work: (i)~adding channel coding, such as convolutional or low-density parity-check (LDPC) codes, to amplify interleaving gains and reduce index-bit error propagation in OFDM-IM at low SIR; (ii)~extending OFDM-IM to higher data rates comparable to 16-QAM ($4.0~\text{bps/subc}$) with lower-complexity log-likelihood ratio (LLR) detectors; and (iii)~designing detection methods for \texttt{LTS\_only} and \texttt{Spoof\_STS} attacks based on abnormal preamble noise floors or unusual power concentrated on every fourth subcarrier.
+
+In conclusion, our three-tier SIM--REC--OTA study shows a consistent trend across jamming types. At practical operating SIRs, concentrating fixed jamming energy into fewer subcarriers (\texttt{PBJ\_narrow}, \texttt{Spoof\_STS}), shorter bursts (\texttt{Pulse}, \texttt{LTS\_only}), or critical pilot tones (\texttt{Pilot\_only}, $K = 1$) causes more damage than spreading it uniformly as barrage jamming. In this study, robust pilot tracking (\texttt{Trimmed-1} and \texttt{MRC}) and subcarrier-interleaved OFDM-IM were evaluated separately against pilot-targeted and data-band jamming, respectively. Combining both methods in a single transceiver may be an effective strategy against simultaneous pilot and data-band interference.
