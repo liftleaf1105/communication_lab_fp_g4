@@ -124,9 +124,11 @@ for si = 1:numel(sirs_sim)
             'DisplayName', sprintf('REC SIR %+g dB', sv));
     end
 end
-xline(64, 'k--', 'T_u = 64 \mus (1 FFT symbol)', 'LineWidth', 1.2, 'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-xline(8320, 'k:', 'T_{frame} = 8.32 ms', 'LineWidth', 1.1, 'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-hold off; set(gca, 'XScale', 'log', 'YScale', 'log'); grid on; ylim([1e-6 1]); xlim([15 30000]);
+xline(64, 'k--', 'T_u = 64 \mus (1 FFT)', 'LineWidth', 1.2, ...
+    'LabelVerticalAlignment', 'top', 'LabelHorizontalAlignment', 'right', 'HandleVisibility', 'off');
+xline(8320, 'k:', 'T_{frame} = 8.32 ms', 'LineWidth', 1.1, ...
+    'LabelVerticalAlignment', 'top', 'LabelHorizontalAlignment', 'left', 'HandleVisibility', 'off');
+hold off; set(gca, 'XScale', 'log', 'YScale', 'log'); grid on; ylim([5e-7 1.5]); xlim([15 30000]);
 xlabel('Sweep Period T_{sw} (\mus)  [\leftarrow Faster (BJ-like) | Slower (PBJ-like) \rightarrow]');
 ylabel('BER (genie timing, 0 drawn at 1e-6)');
 title('1. SIM & REC: Bidirectional Reversal (0 dB rises, +10/+15 dB drop!)');
@@ -142,13 +144,15 @@ end
 if ~isempty(Vrf10)
     plot(Vrf10.period_us, max(Vrf10.ber, 1e-6), 'o-', 'LineWidth', 1.8, 'MarkerSize', 7, 'DisplayName', 'OTA BER @ Nominal +10 dB');
 end
-xline(64, 'k--', 'T_u = 64 \mus', 'LineWidth', 1.2, 'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-xline(8320, 'k:', 'T_{frame} = 8.32 ms', 'LineWidth', 1.1, 'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-hold off; set(gca, 'XScale', 'log', 'YScale', 'log'); grid on; ylim([1e-6 0.1]); xlim([15 30000]);
+xline(64, 'k--', 'T_u = 64 \mus', 'LineWidth', 1.2, ...
+    'LabelVerticalAlignment', 'top', 'LabelHorizontalAlignment', 'right', 'HandleVisibility', 'off');
+xline(8320, 'k:', 'T_{frame} = 8.32 ms', 'LineWidth', 1.1, ...
+    'LabelVerticalAlignment', 'top', 'LabelHorizontalAlignment', 'left', 'HandleVisibility', 'off');
+hold off; set(gca, 'XScale', 'log', 'YScale', 'log'); grid on; ylim([5e-7 0.2]); xlim([15 30000]);
 xlabel('Sweep Period T_{sw} (\mus)  [\leftarrow Faster (BJ-like) | Slower (PBJ-like) \rightarrow]');
 ylabel('OTA BER (practical, 0 drawn at 1e-6)');
 title('2. Real USRP Dual-TX OTA: BER Drops 6x-44x as Sweep Speeds Up!');
-legend('Location', 'northwest', 'FontSize', 9);
+legend('Location', 'southeast', 'FontSize', 9);
 exportgraphics(f1, fullfile(fig_rf, 'SweepSpeed_01_SIM_REC_OTA_PhaseTransition.png'), 'Resolution', 150);
 close(f1);
 

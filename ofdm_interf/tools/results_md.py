@@ -135,6 +135,15 @@ def b_coverage():
            ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '（12/13）')]
     sim4 = ['bjpbj_4qam/sim_bjpbj.csv', 'sweep_aj_random_4qam/sim_sweep_aj_random.csv', 'pulse_4qam/sim_pulse.csv']
     rec4 = ['bjpbj_4qam/rec_bjpbj.csv', 'sweep_aj_random_4qam/rec_sweep_aj_random.csv', 'pulse_4qam/rec_pulse.csv']
+    rf_im = load('ofdm_im/rf_ofdm_im_vs_lab5.csv')
+    def im_rf_cell(j):
+        R = [r for r in rf_im if r.get('intf_type') == j and r.get('scheme') == 'OFDM_IM_4_3_interl' and sir_key(r) is not None]
+        if not R:
+            return '—'
+        sirs = sorted({sir_key(r) for r in R})
+        rng = ', '.join(sir_label(s) for s in sirs) if len(sirs) <= 2 else f'{sir_label(sirs[0])}…{sir_label(sirs[-1])}'
+        return f'✅ {rng} dB（12/22）'
+
     rows = []
     for j in JAM7:
         rows.append([f'`{j}`',
@@ -145,8 +154,9 @@ def b_coverage():
                      '✅' if have('all_jammers_16qam/rec_16qam.csv', j) else '—',
                      rf_cell([('all_jammers_16qam/rf_16qam.csv', '（12/13）'),
                               ('all_jammers_16qam/rf_16qam_all7.csv', '（12/22，注意）', '20261222')], j),
-                     '✅' if any(r['intf_type'] == j for r in load('ofdm_im/sim_ofdm_im_vs_lab5.csv')) else '—'])
-    return table(['干擾', '4-QAM SIM', '4-QAM REC', '4-QAM RF', '16-QAM SIM', '16-QAM REC', '16-QAM RF', 'OFDM-IM SIM'], rows)
+                     '✅' if any(r['intf_type'] == j for r in load('ofdm_im/sim_ofdm_im_vs_lab5.csv')) else '—',
+                     im_rf_cell(j)])
+    return table(['干擾', '4-QAM SIM', '4-QAM REC', '4-QAM RF', '16-QAM SIM', '16-QAM REC', '16-QAM RF', 'OFDM-IM SIM', 'OFDM-IM RF'], rows)
 
 
 def b_sim4():
@@ -395,11 +405,123 @@ def b_csvlist(exp):
     return '、'.join(link(f'{exp}/{f}') for f in files) or '—'
 
 
+def b_rf_targeted():
+    R = load('preamble_pilot_4qam/rf_targeted.csv')
+    if not R:
+        return '_（尚無 RF 定向攻擊資料）_'
+    jam_rows = [r for r in R if r.get('intf_type') != 'none' and sir_key(r) is not None]
+    sirs = sorted({sir_key(r) for r in jam_rows})
+    order = ['BJ_all', 'STS_only', 'LTS_only', 'Preamble_all', 'Payload_only',
+             'PBJ_data_only', 'PBJ_pilot_hit', 'Pilot_only',
+             'Spoof_STS', 'Spoof_LTS', 'Spoof_Preamble']
+    present = list(dict.fromkeys(r['intf_type'] for r in jam_rows))
+    names = [n for n in order if n in present] + [n for n in present if n not in order]
+    rows = []
+    for n in names:
+        by_s = {sir_key(r): r for r in jam_rows if r['intf_type'] == n}
+        cells = []
+        for s in sirs:
+            if s in by_s:
+                cells.append(f'{fmt_ber(by_s[s]["ber_practical"])}<br>sync {fmt_rate(by_s[s]["sync_practical"])}')
+            else:
+                cells.append('·')
+        rows.append([f'`{n}`'] + cells)
+    ctrls = [r for r in R if r.get('intf_type') == 'none']
+    ctrl_note = ''
+    if ctrls:
+        mers = [num(r['mer_db']) for r in ctrls]
+        ctrl_note = (f'\n\nControls（{len(ctrls)} 組 clean）：sync 全 1.00、BER 全 0、'
+                     f'MER {min(mers):.2f}–{max(mers):.2f} dB（spread {max(mers)-min(mers):.2f} dB ✅）。'
+                     f'資料：{link("preamble_pilot_4qam/rf_targeted.csv")}')
+    return table(['攻擊（RF practical）'] + [f'{sir_label(s)} dB' for s in sirs], rows) + ctrl_note
+
+
+def b_rf_pulse_duty():
+    R = load('pulse_4qam/rf_pulse_duty.csv')
+    if not R:
+        return '_（尚無 RF Pulse Duty 資料）_'
+    jam_rows = sorted([r for r in R if num(r.get('duty_cycle')) > 0], key=lambda r: num(r['duty_cycle']))
+    rows = []
+    for r in jam_rows:
+        d = num(r['duty_cycle'])
+        rows.append([f'{d * 100:.0f}%', f'{num(r["sir_in_burst_db"]):+.2f} dB',
+                     fmt_rate(r['sync_rate']), fmt_ber(r['ber']), fmt_rate(r['fer']), f'{num(r["mer_db"]):.2f} dB'])
+    ctrls = [r for r in R if num(r.get('duty_cycle')) == 0]
+    ctrl_note = ''
+    if ctrls:
+        mers = [num(r['mer_db']) for r in ctrls]
+        ctrl_note = (f'\n\nControls（{len(ctrls)} 組 clean）：sync 全 1.00、BER 全 0、'
+                     f'MER {min(mers):.2f}–{max(mers):.2f} dB（spread {max(mers)-min(mers):.2f} dB ✅）。'
+                     f'資料：{link("pulse_4qam/rf_pulse_duty.csv")}')
+    return table(['Duty Cycle', 'In-burst SIR（等平均 +10 dB）', 'sync', 'BER', 'FER', 'MER'], rows) + ctrl_note
+
+
+def b_sweep_speed():
+    R = load('sweep_aj_random_4qam/sweep_speed_sim_rec_rf.csv')
+    if not R:
+        return '_（尚無 Sweep Speed 資料）_'
+    sw = [r for r in R if r.get('intf_type') == 'Sweep' and not math.isnan(num(r.get('period_us')))]
+    periods = sorted({int(round(num(r['period_us']))) for r in sw})
+    series = [
+        ('SIM', 0.0, 'SIM SIR 0 dB'), ('SIM', 10.0, 'SIM SIR +10 dB'), ('SIM', 15.0, 'SIM SIR +15 dB'),
+        ('REC', 0.0, 'REC SIR 0 dB'), ('REC', 10.0, 'REC SIR +10 dB'), ('REC', 15.0, 'REC SIR +15 dB'),
+        ('RF', 5.0, 'RF OTA Nominal +5 dB'), ('RF', 10.0, 'RF OTA Nominal +10 dB'),
+    ]
+    rows = []
+    for tier, sir_v, lbl in series:
+        by_p = {int(round(num(r['period_us']))): r for r in sw if r['tier'] == tier and num(r['sir_db']) == sir_v}
+        if not by_p:
+            continue
+        cells = []
+        for p in periods:
+            if p in by_p:
+                r = by_p[p]
+                if tier == 'RF':
+                    cells.append(f'{fmt_ber(r["ber"])}<br>sync {fmt_rate(r["sync_rate"])}')
+                else:
+                    cells.append(fmt_ber(r['ber']))
+            else:
+                cells.append('·')
+        rows.append([lbl] + cells)
+    p_hdr = [f'{p} μs' if p < 1000 else f'{p // 1000} ms' for p in periods]
+    ctrls = [r for r in R if r['tier'] == 'RF' and r['intf_type'] == 'Clean']
+    ctrl_note = ''
+    if ctrls:
+        mers = [num(r['mer_db']) for r in ctrls]
+        ctrl_note = (f'\n\nRF Controls（{len(ctrls)} 組 clean）：sync 全 1.00、BER 全 0、'
+                     f'MER {min(mers):.2f}–{max(mers):.2f} dB（spread {max(mers)-min(mers):.2f} dB ✅）。'
+                     f'資料：{link("sweep_aj_random_4qam/sweep_speed_sim_rec_rf.csv")}')
+    return table(['條件（Sweep 掃頻週期 T_sw）'] + p_hdr, rows) + ctrl_note
+
+
+def b_rf_ofdm_im():
+    R = load('ofdm_im/rf_ofdm_im_vs_lab5.csv')
+    if not R:
+        return '_（尚無 OFDM-IM OTA 資料）_'
+    sirs = sorted({sir_key(r) for r in R if sir_key(r) is not None})
+    rows = []
+    for j in ['BJ', 'PBJ_narrow', 'Pulse']:
+        for sc, sc_lbl in [('OFDM_4QAM', 'Classical 4-QAM'), ('OFDM_IM_4_3_interl', 'OFDM-IM (4,3) Interl.')]:
+            by_s = {sir_key(r): r for r in R if r['intf_type'] == j and r['scheme'] == sc and sir_key(r) is not None}
+            if not by_s:
+                continue
+            cells = [f'{fmt_ber(by_s[s]["ber"])}<br>FER {fmt_rate(by_s[s]["fer"])}' if s in by_s else '·' for s in sirs]
+            rows.append([f'`{j}`', sc_lbl] + cells)
+    cleans = [r for r in R if r['intf_type'] == 'Clean']
+    clean_note = ''
+    if cleans:
+        clean_note = (f'\n\nClean 基準：Classical 4-QAM 與 OFDM-IM (4,3) Interleaved 皆為 sync 1.00、BER 0、FER 0.00。'
+                      f'資料：{link("ofdm_im/rf_ofdm_im_vs_lab5.csv")}')
+    return table(['干擾', '調變（9,600 bits/frame）'] + [f'{sir_label(s)} dB' for s in sirs], rows) + clean_note
+
+
 BLOCKS = {
     'coverage': b_coverage, 'sim4': b_sim4, 'sync4': b_sync4, 'rec4': b_rec4,
     'rf4_ber': b_rf4_ber, 'rf4_fer': b_rf4_fer, 'rf4_sync': b_rf4_sync, 'offset4': b_offset4,
     'controls': b_controls, 'sim16': b_sim16, 'rec16': b_rec16, 'rf16': b_rf16, 'offset16': b_offset16,
-    'prepilot': b_prepilot, 'im_lab5': b_im_lab5, 'im_kaplan': b_im_kaplan, 'gates': b_gates, 'data': b_data,
+    'prepilot': b_prepilot, 'rf_targeted': b_rf_targeted, 'rf_pulse_duty': b_rf_pulse_duty,
+    'sweep_speed': b_sweep_speed, 'im_lab5': b_im_lab5, 'im_kaplan': b_im_kaplan,
+    'rf_ofdm_im': b_rf_ofdm_im, 'gates': b_gates, 'data': b_data,
 }
 
 

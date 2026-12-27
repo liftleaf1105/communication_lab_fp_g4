@@ -1,0 +1,13 @@
+file,experiment,batch,label,role,jammer,sir_db,M,captured_at,bytes,sha256,sha_record,rejected,archive
+RF_ctrl_pre_16qam_20261215_112358.mat,all_jammers_16qam,20261215_1123,ctrl_pre_16qam,ctrl,,,16,2026-12-15 11:23:58,22735060,cd60522cc763404da46b4ecd3ee28d7500953915d29d1413db11cef08e14cac5,no_record,0,
+rejected/RF_dualtx_AJ_sir+5_16qam_20261215_112449.mat,all_jammers_16qam,20261215_1123,dualtx_AJ_sir+5_16qam,jam,AJ,+5,16,2026-12-15 11:24:49,23279855,a4fb7fe5dd6ddfe93805872245502cf9898fcaddde2a38f9fef9d4ed51c6a0da,no_record,1,
+RF_dualtx_AJ_sir+5_16qam_20261215_112539.mat,all_jammers_16qam,20261215_1123,dualtx_AJ_sir+5_16qam,jam,AJ,+5,16,2026-12-15 11:25:39,23456898,a3c9faef49a66818b42edf094e8e974293007d7f0241d39681dd3888c61adeb6,no_record,0,
+rejected/RF_dualtx_BJ_sir+20_16qam_20261215_113355.mat,all_jammers_16qam,20261215_1123,dualtx_BJ_sir+20_16qam,jam,BJ,+20,16,2026-12-15 11:33:55,23672203,6e178378de813097c48a3500032b39644d2d108aea614918f14f61497e32b025,no_record,1,
+RF_dualtx_BJ_sir+20_16qam_20261215_113809.mat,all_jammers_16qam,20261215_1123,dualtx_BJ_sir+20_16qam,jam,BJ,+20,16,2026-12-15 11:38:09,519575,b7686b31485351c3f626458e0bbed25af519346580bcc14e338410a1237b8346,no_record,0,
+RF_ctrl_pre_Sweep_16qam_20261215_114619.mat,all_jammers_16qam,20261215_1123,ctrl_pre_Sweep_16qam,ctrl,,,16,2026-12-15 11:46:19,22976468,bfdd161d38c74986bdb0ef9537d36121e4d66d85f38580ac2d1b344686943ead,no_record,0,
+RF_ctrl_pre_Sweep_16qam_20261215_114800.mat,all_jammers_16qam,20261215_1123,ctrl_pre_Sweep_16qam,ctrl,,,16,2026-12-15 11:48:00,22459659,f01eebac6757cae8e287bce0eb7ca66c716d1eac056d0d4e5937d95b031d7ce2,no_record,0,
+RF_dualtx_Sweep_sir+15_16qam_20261215_114847.mat,all_jammers_16qam,20261215_1123,dualtx_Sweep_sir+15_16qam,jam,Sweep,+15,16,2026-12-15 11:48:47,22673292,7735f67268fb57caf4d3fd0568a27d56a544371f931e9cf9026bf64443474531,no_record,0,
+RF_dualtx_Sweep_sir+10_16qam_20261215_114935.mat,all_jammers_16qam,20261215_1123,dualtx_Sweep_sir+10_16qam,jam,Sweep,+10,16,2026-12-15 11:49:35,22969463,5f5961c23ef1d0010c3055b3ec31153d9e0324eb10ee572fa7e9cd589a4a952f,no_record,0,
+RF_dualtx_Sweep_sir+5_16qam_20261215_115027.mat,all_jammers_16qam,20261215_1123,dualtx_Sweep_sir+5_16qam,jam,Sweep,+5,16,2026-12-15 11:50:27,22473523,c8a80fce83d1bfccc9425687692536376ec0df290ef4c3cc4acaded052efc133,no_record,0,
+RF_dualtx_Sweep_sir+20_16qam_20261215_115120.mat,all_jammers_16qam,20261215_1123,dualtx_Sweep_sir+20_16qam,jam,Sweep,+20,16,2026-12-15 11:51:20,22809500,1540984ca9bfc1aa04d38c8945addef802517cd19ecbe820513f3a5713308250,no_record,0,
+RF_ctrl_post_Sweep_16qam_20261215_115209.mat,all_jammers_16qam,20261215_1123,ctrl_post_Sweep_16qam,ctrl,,,16,2026-12-15 11:52:09,23326321,b38f3d0ee4ec7a19692d071be6c3724091cd4db6da138f29a6bf81f2abbc1c3c,no_record,0,
