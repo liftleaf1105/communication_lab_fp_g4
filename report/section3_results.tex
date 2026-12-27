@@ -75,7 +75,7 @@ Fig.~\ref{fig:sweep_speed} tests $T_{\text{sw}} \in \{20, 50, 100, 250, 1000, 20
 \subsection{Protocol-Aware Attacks, Preamble Spoofing, Effect of CFO, and Robust Pilot Defense}
 \label{subsec:protocol_attacks}
 
-Next, we examine attacks that target specific parts of the Wi-Fi-based OFDM frame rather than the data band uniformly, across $137$ Dual-TX OTA test runs (\texttt{rf\_targeted}, \texttt{cfo\_pilot\_4vs16}, and \texttt{pilot\_count\_1to4}).
+Next, we examine attacks that target specific parts of the Wi-Fi-based OFDM frame rather than the data band uniformly, across $137$ Dual-TX OTA test runs (\texttt{rf\_targeted}: $69$, \texttt{cfo\_pilot\_4vs16}: $48$, and \texttt{pilot\_count\_1to4}: $20$).
 
 \begin{figure*}[t]
     \centering
@@ -115,7 +115,7 @@ Standard Lab~5 pilot tracking adds all four pilot estimates with equal weight, s
 Across $20$ OTA test runs at $f_{\text{res}} = 150~\text{Hz}$ (Fig.~\ref{fig:pilot_count}):
 \begin{itemize}
     \item \emph{Equal total power (\texttt{eq\_total}, $\text{SIR} = +10~\text{dB}$)}: Under standard tracking, jamming $K = 1$ pilot causes $4.8\times$ higher 4-QAM BER ($1.89\times 10^{-2}$, $\text{FER} = 90\%$) than spreading the same power across $K = 4$ pilots ($3.90\times 10^{-3}$, $\text{FER} = 77\%$).
-    \item \emph{Defense performance}: With \texttt{Trimmed-1} or \texttt{MRC}, \texttt{eq\_total} 4-QAM BER at $K = 1$ drops by $230\times$ (from $1.89\times 10^{-2}$ to $8.21\times 10^{-5}$). Under equal per-pilot power (\texttt{eq\_per\_pilot}, Appendix~\ref{app:gates}), \texttt{Trimmed-1}/\texttt{MRC} reduces $K = 1$ BER from $4.27\times 10^{-3}$ to $0$ ($\text{FER} = 0\%$), and at $K = 3$ (where \texttt{Trimmed-1} can drop only one jammed pilot), \texttt{MRC} still lowers BER from $4.69\times 10^{-3}$ ($\text{FER} = 93\%$) to $3.13\times 10^{-6}$ ($\text{FER} = 3\%$).
+    \item \emph{Defense performance}: With \texttt{Trimmed-1} or \texttt{MRC}, \texttt{eq\_total} 4-QAM BER at $K = 1$ drops by $230\times$ (from $1.89\times 10^{-2}$ to $8.21\times 10^{-5}$). Under equal per-pilot power (\texttt{eq\_per\_pilot}, Appendix~\ref{app:gates}), \texttt{Trimmed-1}/\texttt{MRC} reduces $K = 1$ BER from $4.27\times 10^{-3}$ to $0$ ($\text{FER} = 0\%$), and at $K = 3$ (where \texttt{Trimmed-1} can drop only one jammed pilot), \texttt{MRC} still lowers standard BER from $4.69\times 10^{-3}$ ($\text{FER} = 93\%$) to $3.13\times 10^{-6}$ ($\text{FER} = 3\%$).
 \end{itemize}
 
 \subsection{Waveform-Level Counter-Jamming: Subcarrier-Interleaved OFDM-IM}

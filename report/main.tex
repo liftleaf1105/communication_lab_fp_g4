@@ -22,6 +22,8 @@ Communication Systems Laboratory (Group 4)}
 
 \begin{document}
 \maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
 
 \begin{abstract}
 Orthogonal frequency-division multiplexing (OFDM) is widely used in wireless systems such as Wi-Fi; however, its fixed preamble and pilot structure makes it vulnerable to physical-layer jamming. Most prior studies analyze OFDM jamming and counter-jamming through theory or software simulations, with limited validation on real radio hardware. In this work, we evaluate physical-layer jamming and counter-jamming on a Wi-Fi-based OFDM link across three tiers: software simulation (SIM), recorded clean signal with digital jamming injection (REC), and $905~\text{MHz}$ cross-USRP Dual-TX over-the-air (OTA) measurements. Comparing ten jamming scenarios across energy, dynamic, preamble, pilot, and spoofing attacks, we find that concentrating fixed jammer power into fewer subcarriers, shorter bursts, or pilot tones causes higher bit error rate (BER) than uniform barrage jamming at practical signal-to-interference ratios (SIRs). We also evaluate two defenses on hardware: receiver-side robust pilot tracking (outlier rejection and maximum-ratio combining [MRC]), which lowers single-pilot attack BER by up to $230\times$, and equal-rate subcarrier-interleaved OFDM with index modulation (OFDM-IM), which lowers OTA BER by $2.4\times$ to $127.5\times$ under data-band jamming at moderate-to-high SIR.
