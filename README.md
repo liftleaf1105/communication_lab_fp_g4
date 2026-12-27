@@ -2,16 +2,18 @@
 
 > 📊 **所有實驗結果、數據表與圖已整理在 [`RESULTS.md`](RESULTS.md)**（表格由 `python3 ofdm_interf/tools/results_md.py` 從 CSV 自動產生）。
 
+> ⚠️ **這份 README 會在合併到 `main` 之後重寫。** 2026-12-27 已移除工作用文件（`HANDOVER_*.md`、`PLAN_PULSE.md`、`README_OFDM_IM.md`、`ofdm_interf/HARDWARE.md`）、舊版 Demo（`Demo_G4_Live.mlx`、`demo_g4_eval`、`run_41_demo_dashboard`）、`scripts/legacy/` 與根目錄的 `lab4*.m`；結果類內容已整合進 [`RESULTS.md`](RESULTS.md)，原檔可在 `ethan-polish-20261222` 分支找到。
+
 本專案以 Lab 5 已驗證的 Conventional OFDM 收發機為基礎，建立一套 **SIM（數值模擬）／REC（乾淨硬體 IQ 數位注入）／RF（USRP 實體量測）共用同一套離線 Receiver** 的實驗平台。
 
 > **目前進度（Week 15，2026-12-13 更新；2026-12-22 加入整理）**
-> - 🗂️ **2026-12-22 整理（分支 `repo-reorg`）**：合併 `OFDM-IM` 與 `ethan-16qam-sim-tools` 兩分支的內容；原始 IQ、結果 CSV 與圖改為**一個實驗一個資料夾**（`data/<實驗>/`、`results/<實驗>/`，名稱見第 2 節與第 8 節）；舊的 tone／narrowband／OFDM／pulsed 實驗腳本移到 `scripts/legacy/`；`run_33`、`run_39_16qam_one` 預設改為只印計畫（`dry_run = true`）並逐次 `YES`；新增 `tools/capture_manifest.py`。**整理尚未全部完成，剩餘項目見第 6 節「待辦」；全組協作規則見第 7 節。**
+> - 🗂️ **2026-12-22 整理（分支 `repo-reorg`）**：合併 `OFDM-IM` 與 `ethan-16qam-sim-tools` 兩分支的內容；原始 IQ、結果 CSV 與圖改為**一個實驗一個資料夾**（`data/<實驗>/`、`results/<實驗>/`，名稱見第 2 節與第 8 節）；舊的 tone／narrowband／OFDM／pulsed 實驗腳本已移除（12/27）；`run_33`、`run_39_16qam_one` 預設改為只印計畫（`dry_run = true`）並逐次 `YES`；新增 `tools/capture_manifest.py`。**整理尚未全部完成，剩餘項目見第 6 節「待辦」；全組協作規則見第 7 節。**
 > - ✅ **軟體模擬與離線管線**（MATLAB R2025b）：`run_00_sim_selftest` 全部 PASS（含第 5 節 Sweep／AJ／Random 檢查）；`run_22_sim_bj_pbj` 200 frames/點，且可在另一台電腦逐位元重現 `results/bjpbj_4qam/sim_bjpbj.csv`。
-> - ✅ **實體硬體量測**（2026-12-12 下午，`shihting` 分支，實驗電腦 MATLAB R2025a）：H0、G3 Clean Baseline、G4 Replay 皆 PASS；REC 100/100 參考 frame 有效；RF 雙天線 OTA 20 組 session 已跑完，但前後 control 判定 `DRIFT`（`valid_run = false`），RF 結果僅供趨勢參考。細節與上機紀錄見根目錄 **`HANDOVER_SHIHTING.md`**。
+> - ✅ **實體硬體量測**（2026-12-12 下午，`shihting` 分支，實驗電腦 MATLAB R2025a）：H0、G3 Clean Baseline、G4 Replay 皆 PASS；REC 100/100 參考 frame 有效；RF 雙天線 OTA 20 組 session 已跑完，但前後 control 判定 `DRIFT`（`valid_run = false`），RF 結果僅供趨勢參考。細節見 [`RESULTS.md`](RESULTS.md) 4.1–4.2。
 > - ✅ **硬體補測**（2026-12-12 晚間，同一組 USRP、MATLAB R2025b）：H0 PASS；`PBJ_narrow` 20／25 dB 以相同設定與 seed 重測，同步率 100%（下午 5%／0%）；每種 `M` 錄 2 個不同時間的 clean session，G3 跨 session 穩定度 PASS；G4 PASS（見 4.C、3.B）。
 > - ✅ **新干擾 Sweep／AJ（Arbitrary）／Random**：SIM（`run_24`，200 frames/點）、REC（`run_25`，99 frames）、**RF 雙天線 OTA（`run_35`／`run_36`，100 frames/session）**皆完成。RF 三組 clean control 一致（`valid_run = true`）；以 REC 估計實際接收 SIR 比 nominal 高約 4.2–4.8 dB（見 4.D）。
 > - ✅ **Pulse 干擾（2026-12-13，10% duty, 1 ms 雜訊脈衝）**：SIM（`run_26`，200 frames/點，含相位平均 `theory_pulse`）、REC（`run_27`，100 frames）、**RF 雙天線 OTA（`run_37`／`run_38`，13 sessions，`valid_run = true`，0 重錄，13/13 G4 Replay & SHA-256 PASS）**全數完成，7 種干擾情境均具備 SIM／REC／RF 完整實測（見 4.E）。
-> - ✅ **延伸離線分析與報告／Demo 工具（2026-12-13）**：Preamble vs Payload 與 Pilot 導頻攻擊（`run_28`，見 4.F）、16-QAM vs 4-QAM REC 全七情境對照（`run_29`，見 4.G）、**16-QAM Dual-TX OTA 精選實測（`run_39`／`run_39b`，19 sessions，`valid_run = true`，19/19 G4 PASS，見 4.G）**、7 種干擾時頻指紋圖與 4-Panel 受害解剖圖（`run_40`）、以及 96×100 影像傳輸 Live／Replay／SIM Demo Dashboard（`run_41`）。
+> - ✅ **延伸離線分析與報告／Demo 工具（2026-12-13）**：Preamble vs Payload 與 Pilot 導頻攻擊（`run_28`，見 4.F）、16-QAM vs 4-QAM REC 全七情境對照（`run_29`，見 4.G）、**16-QAM Dual-TX OTA 精選實測（`run_39`／`run_39b`，19 sessions，`valid_run = true`，19/19 G4 PASS，見 4.G）**、7 種干擾時頻指紋圖與 4-Panel 受害解剖圖（`run_40`）、以及 96×100 影像傳輸 Live／Replay／SIM Demo Dashboard（`run_41`，12/27 已由 `Demo_G4_5Acts_Live.mlx` 取代）。
 
 ---
 
@@ -38,10 +40,6 @@
 ## 2. 目錄結構（主要程式碼位於 `ofdm_interf/`）
 
 ```text
-HANDOVER_SHIHTING.md            # shihting 分支的實測紀錄、Bug 修正與接手事項（2026-12-12）
-HANDOVER_20261213.md            # 2026-12-13 的 Pulse／16-QAM／報告視覺化紀錄（引用的是整理前的舊路徑，對照表見第 8 節）
-PLAN_PULSE.md                   # Pulse 實驗計畫（已完成，歷史紀錄）
-README_OFDM_IM.md               # OFDM-IM 實作與模擬說明（stc）
 ofdm_interf/
 ├── common/
 │   ├── ofdm_config.m           # Lab 5 參數（fc=905 MHz, fs=1 MHz, 64-FFT, CP=16, 48 data + 4 pilots）
@@ -80,7 +78,7 @@ ofdm_interf/
 │   ├── theory_bj_pbj.m         # 解析理論 BER（每 tone SJR = SIR * Nb/52，已與 Ideal-CSI 驗證）
 │   ├── eval_plot_sweep.m
 │   └── eval_save_figs.m        # 把目前開啟的所有 figure 存成 NN_<名稱>.png（run_24／25／36 結尾呼叫）
-├── scripts/                    # 依編號執行的主腳本（詳見下表）；scripts/legacy/ 為舊的 tone/narrowband/OFDM/pulsed 實驗（run_20/21/30/31/32、rf_interferer_tx），僅供參考
+├── scripts/                    # 依編號執行的主腳本（詳見下表）
 ├── tools/
 │   └── capture_manifest.py     # 把 RF_*.mat 依實驗分類、核對 SHA-256、寫 MANIFEST.csv（預設 dry run；每台有擷取檔的電腦各跑一次）
 ├── data/                       # 原始 IQ，一個實驗一個資料夾（.mat 不進 Git；各資料夾有 MANIFEST.csv，路徑由 common/exp_data_dir.m 統一管理）
@@ -99,9 +97,8 @@ ofdm_interf/
 │   ├── preamble_pilot_4qam/    # Preamble／Pilot 攻擊（SIM）：sim_preamble_pilot.csv + figures/sim（run_28）
 │   ├── all_jammers_16qam/      # 16-QAM 全七情境：sim_16qam、rec_16qam、rf_16qam、sir_offset、checksum + figures/{sim,rec,rf}（run_29、29b、39b、39c）
 │   ├── ofdm_im/                # OFDM-IM 模擬：sim_ofdm_im_*.csv + figures/sim（run_50、51）
-│   └── report/                 # 報告／簡報用圖：figures/visuals（run_40、41）、figures/jammer_waveforms（run_42）
-├── HARDWARE.md                 # 實驗室操作速查表
-└── verify_py/                  # 原始 Python/numpy 鏡像驗證（尚未包含 sweep/arbitrary/random）
+│   └── report/                 # 報告／簡報用圖：figures/visuals（run_40）、figures/jammer_waveforms（run_42、45）、figures/paper（run_47、48）
+└── verify_py/                  # Python/numpy 鏡像驗證（尚未包含 sweep/arbitrary/random）：t1–t5.py（loopback/AWGN/CFO、trigger、BER、干擾、REC），mlint.py 檢查所有 .m 的區塊配對（從 repo 根目錄執行）
 ```
 
 ---
@@ -121,7 +118,7 @@ run_26_sim_pulse                % Pulse SIM（SIR −10:5:25 dB）+ 相位平均
 run_28_sim_preamble_vs_payload  % Preamble vs Payload 時域攻擊 & Pilot vs Data-only 頻域攻擊 → results/preamble_pilot_4qam/sim_preamble_pilot.csv
 run_29_rec_16qam_vs_4qam        % 16-QAM REC（BJ/PBJ/Pulse）vs 4-QAM REC 對照 → results/all_jammers_16qam/rec_16qam.csv
 run_40_report_visuals           % 產出 7 種干擾時頻指紋圖 + 4-Panel 受害解剖圖 → results/report/figures/visuals/
-run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表板（預設 SIM 模式，可切換 REPLAY / LIVE USRP）
+Demo_G4_5Acts_Live.mlx          % 5 分鐘 Live Demo（LIVE USRP / REPLAY / SIM），見 RESULTS.md 4.12
 ```
 
 ### B. 實體硬體流程（接上 USRP-2901 + USRP-2920）
@@ -130,7 +127,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 |---|---|---|---|
 | **1. H0 檢查** | `run_01_hw_check` | **不發射**。確認 Toolbox、`findsdru` 找到 2901 與 2920、2920 RX 30 blocks 無 overflow → `H0 PASS` | ✅ PASS（下午 `results/gates/hw_check.csv`；晚間 `hw_check_rerun_20261212.csv`） |
 | **2. Clean 擷取** | `run_10_rf_acquire_clean` | 先填寫 `cond.distance_m` 與 `cond.link`；每種 `M` 至少錄 2 個不同時間 session（`RF_clean_dual_*.mat`） | 下午每種 `M` 1 個（15:39／15:40）；✅ 晚間每種 `M` 2 個（4-QAM 19:53／20:15，16-QAM 19:54／20:15） |
-| **3. G3 Baseline** | `run_11_rf_baseline` | 驗證 sync ≥ 99%、4-QAM BER 上界 < 1e-4、`stale_frame = 0`、跨 session MER 差 ≤ 1 dB → **PASS 才繼續** | ✅ 下午 PASS（依 HANDOVER）；晚間 3/4 session PASS：4-QAM 19:53 有 1 個 frame 大量錯誤（BER 1.88e-4，FER 0.01）未過 BER 上界；跨 session MER 差 4-QAM 0.89 dB、16-QAM 0.07 dB → PASS |
+| **3. G3 Baseline** | `run_11_rf_baseline` | 驗證 sync ≥ 99%、4-QAM BER 上界 < 1e-4、`stale_frame = 0`、跨 session MER 差 ≤ 1 dB → **PASS 才繼續** | ✅ 下午 PASS；晚間 3/4 session PASS：4-QAM 19:53 有 1 個 frame 大量錯誤（BER 1.88e-4，FER 0.01）未過 BER 上界；跨 session MER 差 4-QAM 0.89 dB、16-QAM 0.07 dB → PASS |
 | **4. G4 Replay** | `run_12_replay_check` | 離線重跑所有 `RF_*.mat`，驗證 bit-exact 一致與完整 ledger，產生 `results/gates/capture_checksums.csv` | ✅ PASS（下午 `capture_checksums.csv`；晚間 `capture_checksums_rerun_20261212.csv`；RF session 的 sha256 在 `capture_checksums_rf_20261212.csv`） |
 | **5. REC 評估** | `run_23_rec_bj_pbj` | 用通過 G3 的乾淨硬體 IQ 離線注入 BJ/PBJ | ✅ 下午 100/100 frame（`results/bjpbj_4qam/rec_bjpbj.csv`）；晚間以新 baseline 重跑 99 frames（`rec_bjpbj_rerun_20261212.csv`） |
 | **5b. REC 新干擾** | `run_25_rec_sweep_aj_random` | 同 run_23 的參考 frame 與 seed，離線注入 Sweep/AJ/Random（**不發射**） | ✅ 99 frames（晚間 baseline，`results/sweep_aj_random_4qam/rec_sweep_aj_random.csv`） |
@@ -147,7 +144,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 | **16. 16-QAM 全七情境 RF 分析** | `run_39c_16qam_all7_rf_eval` | 同 `run_39b`，但評估七種干擾；輸出 `results/all_jammers_16qam/rf_16qam_all7*.csv` 與 `figures/rf_all7/` | ✅ 七種干擾、37 個 session、37/37 G4 PASS（12/13 與 12/22 兩天的 control 相差約 3 dB，跨日期比較的注意事項見 `RESULTS.md` 3.3） |
 | **17. 16-QAM SIM** | `run_29b_sim_16qam` | 16-QAM 全七情境 SIM（預設 100 frames）→ `results/all_jammers_16qam/sim_16qam.csv`、`figures/sim/` | ✅ Ethan，2026-12-15 |
 | **18. 干擾波形圖** | `run_42_plot_jammer_waveforms` | 8 種純干擾波形的時域包絡、PSD、STFT（`results/report/figures/jammer_waveforms/`） | ✅ stc，2026-12-15 |
-| **19. OFDM-IM 模擬** | `run_50_sim_ofdm_im_kaplan`、`run_51_sim_ofdm_im_vs_lab5` | 重現 Kaplan ITNAC 2020，以及與 Lab 5 4-QAM OFDM 同速率公平比較；程式在 `ofdm_interf/im/`，說明見 `README_OFDM_IM.md` | ✅ 純離線模擬（stc，2026-12-15）；尚未上機 |
+| **19. OFDM-IM 模擬** | `run_50_sim_ofdm_im_kaplan`、`run_51_sim_ofdm_im_vs_lab5` | 重現 Kaplan ITNAC 2020，以及與 Lab 5 4-QAM OFDM 同速率公平比較；程式在 `ofdm_interf/im/`，結果見 `RESULTS.md` 4.8 | ✅ 模擬（stc，12/15、12/22）；RF 上機見 `run_53`／`run_54`（12/22） |
 
 ---
 
@@ -239,7 +236,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 | `PBJ_narrow` 25 dB | NaN / NaN / 0% | 0 / 20.9 dB / 100% / 0 |
 | `ctrl_post` | – / 20.6 dB / 1% | 0 / 22.6 dB / 97% / 0.03 |
 
-- 無外部訊號時兩點同步正常，與 HANDOVER 的外部干擾解釋一致（但不能證明）。`run_34` 規則要求每組 control FER ≤ 0.01，`ctrl_post` 有 3/100 frame 未同步（`full_search` 也一樣，非 gate 問題），故仍判 `DRIFT`（兩組 MER 差僅 0.08 dB）。
+- 無外部訊號時兩點同步正常，與當時記錄的外部訊號解釋一致（但不能證明）。`run_34` 規則要求每組 control FER ≤ 0.01，`ctrl_post` 有 3/100 frame 未同步（`full_search` 也一樣，非 gate 問題），故仍判 `DRIFT`（兩組 MER 差僅 0.08 dB）。
 
 ### D. RF 新干擾（`run_35`／`run_36`，`results/sweep_aj_random_4qam/rf_sweep_aj_random.csv`，`practical`，100 frames/session，nominal SIR）
 
@@ -344,7 +341,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 **A. 實驗與硬體**
 1. **BJ／PBJ 全 SIR 有效 RF 曲線**：下午 `run_33` 為 `DRIFT`；晚間只重測 `PBJ_narrow` 20／25 dB，以及 `run_35` 內 `BJ`／`PBJ_half` 10、15 dB 的同場錨點。報告若需要 BJ/PBJ 全 SIR 的有效 RF 曲線，請在無外部訊號時段重跑 `run_33` + `run_34`（現在需先設 `dry_run = false`）。
 2. ~~**16-QAM RF 缺三種干擾**~~ ✅ stc 已於 12/22 補錄 `PBJ_half`、`AJ`、`Random` 並以 `run_39c` 評估七種干擾（37/37 G4 PASS）。注意：12/22 的連線比 12/13 弱約 2.5–3 dB，跨日期比較時要考慮（見 `RESULTS.md` 3.3）。
-3. **OFDM-IM 上機**：目前只有離線模擬，待辦見 `README_OFDM_IM.md`。
+3. ~~**OFDM-IM 上機**~~ ✅ stc 已於 12/22 以 `run_53`／`run_54` 完成 42 場（見 `RESULTS.md` 4.8）。
 4. **B210 USB**：檢查線材與 USB 3 埠（見第 1 節）；`run_10`／`run_33` 沒有斷線重試。
 5. **單一錯誤 frame 與 MER 異常**：4-QAM clean 19:53 與 `AJ` 25 dB 各有 1 個 frame 大量錯誤；晚間 REC `PBJ_half` 0 dB MER −30 dB；`Sweep`／`Random` 10 dB 接收 SIR 估計偏高。尚未調查。
 6. **量測欄位標準化**：為時變干擾（Sweep、Random）與 Pulse 定義覆蓋欄位（目前為 `NaN`）。
@@ -361,7 +358,7 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 13. 重建或移除 `ofdm_interf.zip`（現在是 2026-12-11 版）；`verify_py` 鏡像尚未包含新干擾。
 
 **D. 文件**
-14. **文件整理尚未做**：README 過長；`HANDOVER_*.md`、`PLAN_PULSE.md`、`README_OFDM_IM.md`、`ofdm_interf/HARDWARE.md`（只描述 BJ／PBJ）仍引用整理前的路徑（對照表見第 8 節）；`lab4.m`、`lab4_part1.m`、`ofdm_interf.zip` 還在根目錄；尚未建立 `docs/EXPERIMENTS.md` 實驗總表。
+14. **文件整理**：工作用文件已於 12/27 移除，結果類內容整合進 `RESULTS.md`；README 待重寫。
 
 ---
 
@@ -418,9 +415,9 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 | Preamble／Pilot 攻擊 | — | `preamble_pilot_4qam` | `run_28` |
 | 16-QAM 全七情境 | `all_jammers_16qam` | `all_jammers_16qam` | `run_29`、`run_29b`、`run_39`、`run_39_16qam_one`、`run_39b`、`run_39c` |
 | OFDM-IM | — | `ofdm_im` | `run_50`、`run_51` |
-| 報告／簡報圖 | — | `report` | `run_40`、`run_41`、`run_42` |
+| 報告／簡報圖 | — | `report` | `run_40`、`run_42`、`run_45`、`run_47`、`run_48` |
 
-舊文件（`HANDOVER_*.md`、`PLAN_PULSE.md`、`README_OFDM_IM.md`、`HARDWARE.md`）與舊的 commit 訊息引用的是整理前的路徑：
+舊的 commit 訊息（以及舊分支上的 `HANDOVER_*.md` 等文件）引用的是整理前的路徑：
 
 | 舊路徑（`ofdm_interf/` 內） | 新路徑 |
 |---|---|
@@ -442,4 +439,4 @@ run_41_demo_dashboard           % 開啟 96×100 影像傳輸 2×2 Demo 儀表�
 | `results/figures_sim_16qam/`、`figures_rec_16qam/`、`figures_rf_16qam/` | `results/all_jammers_16qam/figures/sim`、`rec`、`rf` |
 | `results/figures_ofdm_im/` | `results/ofdm_im/figures/sim` |
 | `results/figures_report_visuals/`、`figures_jammer_waveforms/` | `results/report/figures/visuals`、`jammer_waveforms` |
-| `scripts/run_20`、`run_21`、`run_30`、`run_31`、`run_32`、`rf_interferer_tx` | `scripts/legacy/` |
+| `scripts/run_20`、`run_21`、`run_30`、`run_31`、`run_32`、`rf_interferer_tx` | 已移除（12/27，可在舊分支找到） |

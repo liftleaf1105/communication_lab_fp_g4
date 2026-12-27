@@ -4,7 +4,7 @@
 %   - Applies run_34 drift rule on the 3 clean controls (MER spread <= 1 dB, each FER <= 0.01)
 %   - Estimates received-SIR offset against REC (rec_pulse.mat, rec_bjpbj.mat)
 %   - Verifies offline bit-exact replay + frame ledger and exports SHA-256 checksums
-%   - Produces the 3 figure sets specified in PLAN_PULSE.md Sec. 4 into results/pulse_4qam/figures/rf/
+%   - Produces the 3 figure sets of the Pulse experiment plan into results/pulse_4qam/figures/rf/
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
 data_dir = exp_data_dir('pulse_4qam');

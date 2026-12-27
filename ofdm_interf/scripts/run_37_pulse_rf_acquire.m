@@ -5,7 +5,7 @@
 %   - Clean controls at start, middle and end (seeds 1180000, 1185000, 1190000)
 %   Total: 10 jammed + 3 controls = 13 sessions, shuffled with fixed seed 37.
 % Captures go to data/pulse_4qam/. By default dry_run = true (transmits nothing).
-% Stop conditions (PLAN_PULSE.md Sec. 5):
+% Stop conditions (from the Pulse experiment plan):
 %   - 4 consecutive findsdru failures on a session -> rethrow and stop
 %   - After 1 re-record attempt, if idle-noise peak still > 2 * pk_ref -> save log and stop with error
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -94,7 +94,7 @@ if numel(rows) >= 2 && last_row.noise_pk > 2 * pk_ref
     stamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     writetable(struct2table(lg), fullfile(data_dir, sprintf('session_log_aborted_%s.csv', stamp)));
     error('run_37_pulse_rf_acquire:externalInterference', ...
-        'Session %s still had idle-noise peak %.3g (> 2x ref %.3g) after re-record. Stopping per PLAN_PULSE.md.', ...
+        'Session %s still had idle-noise peak %.3g (> 2x ref %.3g) after re-record. Stopping (Pulse plan stop rule).', ...
         last_row.label, last_row.noise_pk, pk_ref);
 end
 end

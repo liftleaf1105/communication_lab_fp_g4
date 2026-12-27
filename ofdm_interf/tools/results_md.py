@@ -89,7 +89,7 @@ def table(header, rows):
 
 
 def link(rel, text=None):
-    path = os.path.join('ofdm_interf', 'results', rel)
+    path = 'ofdm_interf/results/' + rel.replace('\\', '/')       # forward slashes, so links also work when run on Windows
     return f'[`{text or os.path.basename(rel)}`]({path})'
 
 
@@ -515,13 +515,87 @@ def b_rf_ofdm_im():
     return table(['干擾', '調變（9,600 bits/frame）'] + [f'{sir_label(s)} dB' for s in sirs], rows) + clean_note
 
 
+def _ctrl_note(ctrls, rel, mer_key, sync_key='sync_rate'):
+    """One-line summary of the clean controls of a session; flags a MER spread above 1 dB per modulation."""
+    parts = []
+    ok_all = True
+    for M in sorted({r['M'] for r in ctrls}, key=num):
+        C = sorted((r for r in ctrls if r['M'] == M), key=lambda r: 'ctrl_post' in r['file'])   # pre first, then post
+        mers = [num(r[mer_key]) for r in C]
+        spread = max(mers) - min(mers)
+        ok = spread <= 1.0
+        ok_all &= ok
+        parts.append(f'{M}-QAM：MER {min(mers):.1f}–{max(mers):.1f} dB（差 {spread:.2f} dB {"✅" if ok else "⚠️"}）、'
+                     f'sync {"／".join(fmt_rate(r[sync_key]) for r in C)}、BER {"／".join(fmt_ber(r["ber_std" if "ber_std" in r else "ber_on"]) for r in C)}')
+    return f'Clean controls（前／後各一組）：' + '；'.join(parts) + f'。資料：{link(rel)}', ok_all
+
+
+def b_rf_cfo_pilot():
+    rel = 'cfo_pilot_4vs16/cfo_pilot_summary.csv'
+    R = load(rel)
+    if not R:
+        return '_（尚無 CFO + Pilot_only 資料）_'
+    t1 = [r for r in R if r['track'] == 'track1']
+    fres = sorted({num(r['f_res_hz']) for r in t1})
+    rows = []
+    for M in ['4', '16']:
+        for name, sir, lbl in [('Clean', 'Inf', 'Clean'), ('Pilot_only', '10', '`Pilot_only` +10 dB'), ('Pilot_only', '5', '`Pilot_only` +5 dB')]:
+            by_f = {num(r['f_res_hz']): r for r in t1 if r['M'] == M and r['intf_name'] == name and r['sir_db'] == sir}
+            if not by_f:
+                continue
+            cells = [f'{fmt_ber(by_f[f]["ber_on"])}<br>FER {fmt_rate(by_f[f]["fer_on"])}' if f in by_f else '·' for f in fres]
+            rows.append([f'{M}-QAM', lbl] + cells)
+        by_f = {num(r['f_res_hz']): r for r in t1 if r['M'] == M and r['intf_name'] == 'Clean'}
+        rows.append([f'{M}-QAM', 'Clean，**關閉 pilot 相位追蹤**'] + [fmt_ber(by_f[f]['ber_off']) if f in by_f else '·' for f in fres])
+    out = table(['調變', '情境（`practical` BER／FER）'] + [f'f_res {f:g} Hz' for f in fres], rows)
+    out += '\n\nf_res = 0 Hz 的 Clean 見下方 controls。每格 100 frames。'
+
+    t2 = [r for r in R if r['track'] == 'track2']
+    cfos = sorted({num(r['rf_cfo_hz']) for r in t2})
+    rows = []
+    for M in ['4', '16']:
+        for name, lbl in [('Clean', 'Clean'), ('Pilot_only', '`Pilot_only` +10 dB')]:
+            by_c = {num(r['rf_cfo_hz']): r for r in t2 if r['M'] == M and r['intf_name'] == name}
+            if by_c:
+                rows.append([f'{M}-QAM', lbl] + [f'{fmt_ber(by_c[c]["ber_on"])}<br>FER {fmt_rate(by_c[c]["fer_on"])}' if c in by_c else '·' for c in cfos])
+        by_c = {num(r['rf_cfo_hz']): r for r in t2 if r['M'] == M and r['intf_name'] == 'Clean'}
+        rows.append([f'{M}-QAM', '估到的 CFO'] + [f'{num(by_c[c]["cfo_est_mean_hz"]) / 1e3:+.2f} kHz' if c in by_c else '·' for c in cfos])
+    out += '\n\n' + table(['調變', '情境（`practical` BER／FER）'] + [f'LO 偏移 {c / 1e3:g} kHz' for c in cfos], rows)
+
+    note, _ = _ctrl_note([r for r in R if r['track'].startswith('ctrl')], rel, 'mer_on_db')
+    return out + '\n\n' + note
+
+
+def b_rf_pilot_count():
+    rel = 'pilot_count_1to4/pilot_count_summary.csv'
+    R = load(rel)
+    if not R:
+        return '_（尚無 Pilot 數量資料）_'
+    Ks = sorted({int(num(r['K'])) for r in R if num(r['K']) > 0})
+    rows = []
+    for grp, glbl in [('eq_total', '總干擾功率固定（SIR +10 dB）'), ('eq_per_pilot', '每根 pilot 干擾功率固定')]:
+        for M in ['4', '16']:
+            by_k = {int(num(r['K'])): r for r in R if r['group'] == grp and r['M'] == M}
+            if not by_k:
+                continue
+            for key, rlbl in [('std', '標準 CPE'), ('trim1', 'Trim-1 CPE'), ('mrc', 'Blind MRC')]:
+                rows.append([glbl, f'{M}-QAM', rlbl] + [f'{fmt_ber(by_k[k]["ber_" + key])}<br>FER {fmt_rate(by_k[k]["fer_" + key])}' if k in by_k else '·' for k in Ks])
+    sir_pp = {int(num(r['K'])): num(r['sir_db']) for r in R if r['group'] == 'eq_per_pilot'}
+    out = table(['功率分配', '調變', '接收機（同一批 IQ）'] + [f'K = {k}' for k in Ks], rows)
+    out += ('\n\n「每根 pilot 干擾功率固定」各 K 的整張 frame SIR：' +
+            '、'.join(f'K={k} {sir_pp[k]:+.2f} dB' for k in Ks if k in sir_pp) + '。全部 f_res = 150 Hz，每格 100 frames。')
+    note, ok = _ctrl_note([r for r in R if r['group'].startswith('ctrl')], rel, 'mer_std_db')
+    return out + '\n\n' + note
+
+
 BLOCKS = {
     'coverage': b_coverage, 'sim4': b_sim4, 'sync4': b_sync4, 'rec4': b_rec4,
     'rf4_ber': b_rf4_ber, 'rf4_fer': b_rf4_fer, 'rf4_sync': b_rf4_sync, 'offset4': b_offset4,
     'controls': b_controls, 'sim16': b_sim16, 'rec16': b_rec16, 'rf16': b_rf16, 'offset16': b_offset16,
     'prepilot': b_prepilot, 'rf_targeted': b_rf_targeted, 'rf_pulse_duty': b_rf_pulse_duty,
     'sweep_speed': b_sweep_speed, 'im_lab5': b_im_lab5, 'im_kaplan': b_im_kaplan,
-    'rf_ofdm_im': b_rf_ofdm_im, 'gates': b_gates, 'data': b_data,
+    'rf_ofdm_im': b_rf_ofdm_im, 'rf_cfo_pilot': b_rf_cfo_pilot, 'rf_pilot_count': b_rf_pilot_count,
+    'gates': b_gates, 'data': b_data,
 }
 
 
