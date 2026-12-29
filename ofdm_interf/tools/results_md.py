@@ -131,8 +131,8 @@ def b_coverage():
             parts.append(f'{"✅" if ok else "⚠️"} {rng} dB{tag}')
         return '<br>'.join(parts) if parts else '—'
 
-    rf4 = [('bjpbj_4qam/rf_bjpbj.csv', '（12/12 下午，注意）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '（12/12 晚間重測）'),
-           ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '（12/13）')]
+    rf4 = [('bjpbj_4qam/rf_bjpbj.csv', ' (12/12 afternoon, see note)'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', ' (12/12 evening re-run)'),
+           ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', ' (12/12 evening)'), ('pulse_4qam/rf_pulse.csv', ' (12/13)')]
     sim4 = ['bjpbj_4qam/sim_bjpbj.csv', 'sweep_aj_random_4qam/sim_sweep_aj_random.csv', 'pulse_4qam/sim_pulse.csv']
     rec4 = ['bjpbj_4qam/rec_bjpbj.csv', 'sweep_aj_random_4qam/rec_sweep_aj_random.csv', 'pulse_4qam/rec_pulse.csv']
     rf_im = load('ofdm_im/rf_ofdm_im_vs_lab5.csv')
@@ -142,7 +142,7 @@ def b_coverage():
             return '—'
         sirs = sorted({sir_key(r) for r in R})
         rng = ', '.join(sir_label(s) for s in sirs) if len(sirs) <= 2 else f'{sir_label(sirs[0])}…{sir_label(sirs[-1])}'
-        return f'✅ {rng} dB（12/22）'
+        return f'✅ {rng} dB (12/22)'
 
     rows = []
     for j in JAM7:
@@ -152,11 +152,11 @@ def b_coverage():
                      rf_cell(rf4, j),
                      '✅' if have('all_jammers_16qam/sim_16qam.csv', j) else '—',
                      '✅' if have('all_jammers_16qam/rec_16qam.csv', j) else '—',
-                     rf_cell([('all_jammers_16qam/rf_16qam.csv', '（12/13）'),
-                              ('all_jammers_16qam/rf_16qam_all7.csv', '（12/22，注意）', '20261222')], j),
+                     rf_cell([('all_jammers_16qam/rf_16qam.csv', ' (12/13)'),
+                              ('all_jammers_16qam/rf_16qam_all7.csv', ' (12/22, see note)', '20261222')], j),
                      '✅' if any(r['intf_type'] == j for r in load('ofdm_im/sim_ofdm_im_vs_lab5.csv')) else '—',
                      im_rf_cell(j)])
-    return table(['干擾', '4-QAM SIM', '4-QAM REC', '4-QAM RF', '16-QAM SIM', '16-QAM REC', '16-QAM RF', 'OFDM-IM SIM', 'OFDM-IM RF'], rows)
+    return table(['Jammer', '4-QAM SIM', '4-QAM REC', '4-QAM RF', '16-QAM SIM', '16-QAM REC', '16-QAM RF', 'OFDM-IM SIM', 'OFDM-IM RF'], rows)
 
 
 def b_sim4():
@@ -174,8 +174,8 @@ def b_sim4():
     rows = []
     for rel, g, snr, op in parts:
         for n, cells in g.items():
-            rows.append([f'`{n}`', f'{snr:.1f} dB（{"預設" if "default" in op else "實測 baseline"}）', link(rel)] + [cells.get(s, '·') for s in sirs])
-    return table(['干擾', 'SNR', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+            rows.append([f'`{n}`', f'{snr:.1f} dB ({"default" if "default" in op else "measured baseline"})', link(rel)] + [cells.get(s, '·') for s in sirs])
+    return table(['Jammer', 'SNR', 'Data'] + [f'{sir_label(s)} dB' for s in sirs], rows)
 
 
 def b_sync4():
@@ -187,7 +187,7 @@ def b_sync4():
         grids.append(g); allsirs |= set(s)
     sirs = sorted(allsirs)
     rows = [r for g in grids for r in grid_rows(g, sirs)]
-    return table(['干擾'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+    return table(['Jammer'] + [f'{sir_label(s)} dB' for s in sirs], rows)
 
 
 def b_rec4():
@@ -205,13 +205,13 @@ def b_rec4():
     for rel, g, nf, mer in parts:
         for n, cells in g.items():
             rows.append([f'`{n}`', nf, mer, link(rel)] + [cells.get(s, '·') for s in sirs])
-    return table(['干擾', 'frames', '乾淨 MER', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+    return table(['Jammer', 'Frames', 'Clean MER', 'Data'] + [f'{sir_label(s)} dB' for s in sirs], rows)
 
 
-RF4 = [('bjpbj_4qam/rf_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half'], '12/12 下午 run_33（control 不一致）'),
-       ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', ['PBJ_narrow'], '12/12 晚間重測'),
-       ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', ['BJ', 'PBJ_half', 'Sweep', 'AJ', 'Random'], '12/12 晚間 run_35'),
-       ('pulse_4qam/rf_pulse.csv', ['BJ', 'Pulse'], '12/13 run_37')]
+RF4 = [('bjpbj_4qam/rf_bjpbj.csv', ['BJ', 'PBJ_narrow', 'PBJ_half'], '12/12 afternoon, run_33 (controls differ)'),
+       ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', ['PBJ_narrow'], '12/12 evening re-run'),
+       ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', ['BJ', 'PBJ_half', 'Sweep', 'AJ', 'Random'], '12/12 evening, run_35'),
+       ('pulse_4qam/rf_pulse.csv', ['BJ', 'Pulse'], '12/13, run_37')]
 
 
 def _rf(srcs, value, fmt):
@@ -226,7 +226,7 @@ def _rf(srcs, value, fmt):
     for rel, g, tag, ok in parts:
         for n, cells in g.items():
             rows.append([f'`{n}`', f'{"✅" if ok else "⚠️"} {tag}', link(rel)] + [cells.get(s, '·') for s in sirs])
-    return table(['干擾', '場次（valid_run）', '資料'] + [f'{sir_label(s)} dB' for s in sirs], rows)
+    return table(['Jammer', 'Session (valid_run)', 'Data'] + [f'{sir_label(s)} dB' for s in sirs], rows)
 
 
 def b_rf4_ber():
@@ -252,7 +252,7 @@ def _offsets(rels):
             off = [o for _, o in v]
             pts = ', '.join(f'{sir_label(s)}: {o:.2f}' for s, o in sorted(v))
             rows.append([f'`{sc}`', f'{statistics.median(off):+.2f} dB', pts, link(rel)])
-    return table(['干擾', '中位數偏移', '各點（nominal SIR: 偏移 dB）', '資料'], rows)
+    return table(['Jammer', 'Median offset', 'Per point (nominal SIR: offset dB)', 'Data'], rows)
 
 
 def b_offset4():
@@ -265,9 +265,9 @@ def b_offset16():
 
 
 def b_controls():
-    srcs = [('bjpbj_4qam/rf_bjpbj.csv', '4-QAM BJ/PBJ（12/12 下午）'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '4-QAM PBJ_narrow 重測（12/12 晚間）'),
-            ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '4-QAM Sweep/AJ/Random（12/12 晚間）'), ('pulse_4qam/rf_pulse.csv', '4-QAM Pulse（12/13）'),
-            ('all_jammers_16qam/rf_16qam.csv', '16-QAM（12/13）'), ('all_jammers_16qam/rf_16qam_all7.csv', '16-QAM 補錄（12/22）', '20261222')]
+    srcs = [('bjpbj_4qam/rf_bjpbj.csv', '4-QAM BJ/PBJ (12/12 afternoon)'), ('pbj_narrow_rerun_4qam/rf_pbj_narrow_rerun_20261212.csv', '4-QAM PBJ_narrow re-run (12/12 evening)'),
+            ('sweep_aj_random_4qam/rf_sweep_aj_random.csv', '4-QAM Sweep/AJ/Random (12/12 evening)'), ('pulse_4qam/rf_pulse.csv', '4-QAM Pulse (12/13)'),
+            ('all_jammers_16qam/rf_16qam.csv', '16-QAM (12/13)'), ('all_jammers_16qam/rf_16qam_all7.csv', '16-QAM added later (12/22)', '20261222')]
     rows = []
     for src in srcs:
         rel, tag = src[0], src[1]
@@ -275,26 +275,26 @@ def b_controls():
         for r in load(rel):
             if r['intf_type'] == 'none' and r['rx_mode'] == 'practical' and (day is None or day in r.get('source', '')):
                 rows.append([tag, f'`{r["label"]}`', fmt_rate(r['sync_rate']), fmt_ber(r['ber']), fmt_rate(r['fer']), f'{num(r["mer_db"]):.2f}',
-                             '✅' if r.get('valid_run') in ('1', 'true', 'True') else '⚠️ 注意'])
+                             '✅' if r.get('valid_run') in ('1', 'true', 'True') else '⚠️ see note'])
     order = {'ctrl_pre': 0, 'ctrl_mid': 1, 'ctrl_post': 2}
     tags = [src[1] for src in srcs]
     def ctrl_key(label):                                   # ctrl_pre_AJ_16qam -> ('AJ', 0)
         m = re.match(r'ctrl_(pre|mid|post)_?(.*?)_?\d+qam$', label.strip('`'))
         return (m.group(2), order.get('ctrl_' + m.group(1), 9)) if m else ('', 9)
     rows.sort(key=lambda x: (tags.index(x[0]) if x[0] in tags else 9,) + ctrl_key(x[1]))
-    return table(['場次', 'control', 'sync', 'BER', 'FER', 'MER (dB)', '一致性檢查'], rows)
+    return table(['Session', 'Control', 'Sync', 'BER', 'FER', 'MER (dB)', 'Consistency check'], rows)
 
 
 def b_sim16():
     R = load('all_jammers_16qam/sim_16qam.csv')
     g, s = pivot(R, 'genie_timing', 'ber', JAM7)
-    return table(['干擾'] + [f'{sir_label(x)} dB' for x in s], grid_rows(g, s))
+    return table(['Jammer'] + [f'{sir_label(x)} dB' for x in s], grid_rows(g, s))
 
 
 def b_rec16():
     R = load('all_jammers_16qam/rec_16qam.csv')
     g, s = pivot(R, 'genie_timing', 'ber', JAM7)
-    return table(['干擾'] + [f'{sir_label(x)} dB' for x in s], grid_rows(g, s))
+    return table(['Jammer'] + [f'{sir_label(x)} dB' for x in s], grid_rows(g, s))
 
 
 def b_rf16():
@@ -302,9 +302,9 @@ def b_rf16():
     R = load(rel)
     g, s = pivot(R, 'practical', 'ber', JAM7)
     f, _ = pivot(R, 'practical', 'fer', JAM7, fmt=fmt_rate)
-    days = {n: '、'.join(sorted({rec_date(r) for r in R if r['intf_type'] == n and r['rx_mode'] == 'practical'})) for n in g}
+    days = {n: ', '.join(sorted({rec_date(r) for r in R if r['intf_type'] == n and r['rx_mode'] == 'practical'})) for n in g}
     rows = [[f'`{n}`', days[n]] + [f'{g[n].get(x, "·")}' + (f'<br>FER {f[n][x]}' if x in f.get(n, {}) else '') for x in s] for n in g]
-    return table(['干擾', '錄製日'] + [f'{sir_label(x)} dB' for x in s], rows) + f'\n\n資料：{link(rel)}'
+    return table(['Jammer', 'Recorded'] + [f'{sir_label(x)} dB' for x in s], rows) + f'\n\nData: {link(rel)}'
 
 
 def b_prepilot():
@@ -313,7 +313,7 @@ def b_prepilot():
     g, s = pivot(R, 'genie_timing', 'ber', names)
     y, _ = pivot(R, 'practical', 'sync_rate', names, fmt=fmt_rate)
     rows = [[f'`{n}`'] + [f'{g[n].get(x, "·")}<br>sync {y[n].get(x, "·")}' for x in s] for n in g]
-    return table(['攻擊'] + [f'{sir_label(x)} dB' for x in s], rows)
+    return table(['Attack'] + [f'{sir_label(x)} dB' for x in s], rows)
 
 
 def b_im_lab5():
@@ -329,7 +329,7 @@ def b_im_lab5():
                 keys = ['Inf'] if j == 'none' else ['10', '20']
                 row.append(' / '.join(fmt_ber(d[k]['ber_genie']) if k in d else '·' for k in keys))
             rows.append(row)
-        out.append(f'**{ch}**（genie timing BER；乾淨列為無干擾，其餘為 SIR 10 dB / 20 dB）\n\n' + table(['干擾'] + [f'`{s}`' for s in schemes], rows))
+        out.append(f'**{ch}** (genie-timing BER; the `none` row has no jammer, other rows show SIR 10 dB / 20 dB)\n\n' + table(['Jammer'] + [f'`{s}`' for s in schemes], rows))
     return '\n\n'.join(out)
 
 
@@ -340,30 +340,32 @@ def b_im_kaplan():
         for r in R:
             if r['exp_group'] == g:
                 rows.append([f'`{g}`', r['rho'], r['sjr_db'], fmt_ber(r['ber_ofdm_im']), fmt_ber(r['ber_ofdm_classical'])])
-    return table(['組別', 'ρ', 'SJR (dB)', 'OFDM-IM BER', 'Classical OFDM BER'], rows)
+    return table(['Group', 'ρ', 'SJR (dB)', 'OFDM-IM BER', 'Classical OFDM BER'], rows)
 
 
 def b_gates():
     rows = []
-    for rel, when in [('gates/hw_check.csv', f'最新一次（{git_last("gates/hw_check.csv") or "見 git 紀錄"}）'), ('gates/hw_check_rerun_20261212.csv', '2026-12-12 晚間（liftleaf）')]:
+    for rel, when in [('gates/hw_check.csv', f'Latest ({git_last("gates/hw_check.csv") or "see git history"})'), ('gates/hw_check_rerun_20261212.csv', '2026-12-12 evening (liftleaf)')]:
         R = load(rel)
         ok = all(r['ok'] in ('1', 'true', 'True') for r in R)
         rx = next((r['detail'] for r in R if r['item'].startswith('RX streaming')), '')
         rows.append([when, link(rel), '✅ PASS' if ok else '❌', rx])
-    t1 = table(['H0（不發射）', '資料', '結果', 'RX 30 blocks'], rows)
+    t1 = table(['H0 (no transmission)', 'Data', 'Result', 'RX 30 blocks'], rows)
     rows = []
-    for rel, what in [('gates/capture_checksums.csv', '12/12 下午 clean（stc）'), ('gates/capture_checksums_rerun_20261212.csv', '12/12 晚間 clean（liftleaf）'),
-                      ('pbj_narrow_rerun_4qam/capture_checksums_rf_20261212.csv', 'PBJ_narrow 重測'),
+    for rel, what in [('gates/capture_checksums.csv', '12/12 afternoon clean (stc)'), ('gates/capture_checksums_rerun_20261212.csv', '12/12 evening clean (liftleaf)'),
+                      ('pbj_narrow_rerun_4qam/capture_checksums_rf_20261212.csv', 'PBJ_narrow re-run'),
                       ('sweep_aj_random_4qam/capture_checksums_rf_20261212.csv', 'Sweep/AJ/Random RF'),
-                      ('pulse_4qam/capture_checksums_rf_pulse_20261213.csv', 'Pulse RF'), ('all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv', '16-QAM RF（12/13）'),
-                      ('all_jammers_16qam/capture_checksums_rf_16qam_all7_20261222.csv', '16-QAM RF 七種（12/13 + 12/22）')]:
+                      ('pulse_4qam/capture_checksums_rf_pulse_20261213.csv', 'Pulse RF'), ('all_jammers_16qam/capture_checksums_rf_16qam_20261213.csv', '16-QAM RF (12/13)'),
+                      ('all_jammers_16qam/capture_checksums_rf_16qam_all7_20261222.csv', '16-QAM RF, all 7 (12/13 + 12/22)'),
+                      ('cfo_pilot_4vs16/capture_checksums_cfo_pilot_20261226.csv', 'CFO + Pilot_only RF (12/26)'),
+                      ('pilot_count_1to4/capture_checksums_pilot_count_20261226.csv', 'Pilot count RF (12/26)')]:
         R = load(rel)
         if not R:
             continue
         rep = sum(r.get('replay_ok') in ('1', 'true', 'True') for r in R) if 'replay_ok' in R[0] else None
         mb = sum(num(r.get('bytes')) for r in R) / 1e6
-        rows.append([what, link(rel), len(R), f'{mb:.0f} MB', f'{rep}/{len(R)}' if rep is not None else '（只有 SHA-256）'])
-    return t1 + '\n\n' + table(['G4 checksum 清單', '資料', '檔案數', '大小', 'bit-exact 重播'], rows)
+        rows.append([what, link(rel), len(R), '—' if math.isnan(mb) else f'{mb:.0f} MB', f'{rep}/{len(R)}' if rep is not None else '(SHA-256 only)'])
+    return t1 + '\n\n' + table(['G4 checksum list', 'Data', 'Files', 'Size', 'Bit-exact replay'], rows)
 
 
 def b_data():
@@ -377,21 +379,25 @@ def b_data():
         if os.path.exists(man):
             with open(man, newline='', encoding='utf-8') as f:
                 M = list(csv.DictReader(f))
-            ok = sum(r['sha_record'] == 'match' for r in M)
-            man_txt = f'[`MANIFEST.csv`](ofdm_interf/data/{exp}/MANIFEST.csv)：{len(M)} 檔，{sum(num(r["bytes"]) for r in M) / 1e6:.0f} MB，SHA-256 與記錄相符 {ok}/{len(M)}'
+            st = {k: sum(r['sha_record'] == k for r in M) for k in ('match', 'no_record', 'MISMATCH')}
+            sha = [f'{st["match"]} match an earlier checksum'] if st['match'] else []
+            sha += [f'{st["no_record"]} had no earlier checksum to compare'] if st['no_record'] else []
+            sha += [f'**{st["MISMATCH"]} MISMATCH**'] if st['MISMATCH'] else []
+            man_txt = (f'[`MANIFEST.csv`](ofdm_interf/data/{exp}/MANIFEST.csv): {len(M)} files, '
+                       f'{sum(num(r["bytes"]) for r in M) / 1e6:.0f} MB; SHA-256: ' + ', '.join(sha))
         else:
-            man_txt = '尚無 MANIFEST（擷取檔在其他電腦，尚未執行 `capture_manifest.py`）'
+            man_txt = 'No MANIFEST yet (the captures are on another computer where `capture_manifest.py` has not been run)'
         log_txt = '<br>'.join(f'[`{x}`](ofdm_interf/data/{exp}/{x})' for x in logs) or '—'
         rows.append([f'`data/{exp}/`', man_txt, log_txt])
-    return table(['資料夾', '擷取檔清單', 'session log'], rows)
+    return table(['Folder', 'Capture list', 'Session log'], rows)
 
 
 def gallery(rel_dir):
     d = os.path.join(RES, rel_dir)
     files = sorted(f for f in os.listdir(d) if f.lower().endswith('.png')) if os.path.isdir(d) else []
     if not files:
-        return '_（此資料夾目前沒有圖）_'
-    lines = [f'<details><summary>{len(files)} 張圖：<code>results/{rel_dir}/</code></summary>', '']
+        return '_(no figures in this folder yet)_'
+    lines = [f'<details><summary>{len(files)} figures: <code>results/{rel_dir}/</code> (click to expand)</summary>', '']
     for f in files:
         p = f'ofdm_interf/results/{rel_dir}/{f}'
         lines += [f'**{f}**', '', f'![{f}]({p})', '']
@@ -402,13 +408,25 @@ def gallery(rel_dir):
 def b_csvlist(exp):
     d = os.path.join(RES, exp)
     files = sorted(f for f in os.listdir(d) if f.endswith('.csv')) if os.path.isdir(d) else []
-    return '、'.join(link(f'{exp}/{f}') for f in files) or '—'
+    return ', '.join(link(f'{exp}/{f}') for f in files) or '—'
+
+
+def _ctrl_line(ctrls, sync_key, ber_key, mer_key='mer_db', label='Clean controls'):
+    """One-line summary of a session's clean controls, computed from the rows (no hard-coded values)."""
+    sy = [num(r[sync_key]) for r in ctrls]
+    be = [num(r[ber_key]) for r in ctrls]
+    me = [num(r[mer_key]) for r in ctrls]
+    sync_txt = f'sync {min(sy):.2f}' if min(sy) == max(sy) else f'sync {min(sy):.2f}–{max(sy):.2f}'
+    ber_txt = 'BER 0' if max(be) == 0 else f'BER up to {fmt_ber(max(be))}'
+    spread = max(me) - min(me)
+    return (f'{label} ({len(ctrls)} clean sessions): {sync_txt}, {ber_txt}, '
+            f'MER {min(me):.2f}–{max(me):.2f} dB (spread {spread:.2f} dB {"✅" if spread <= 1.0 else "⚠️"}).')
 
 
 def b_rf_targeted():
     R = load('preamble_pilot_4qam/rf_targeted.csv')
     if not R:
-        return '_（尚無 RF 定向攻擊資料）_'
+        return '_(no RF targeted-attack data yet)_'
     jam_rows = [r for r in R if r.get('intf_type') != 'none' and sir_key(r) is not None]
     sirs = sorted({sir_key(r) for r in jam_rows})
     order = ['BJ_all', 'STS_only', 'LTS_only', 'Preamble_all', 'Payload_only',
@@ -429,17 +447,14 @@ def b_rf_targeted():
     ctrls = [r for r in R if r.get('intf_type') == 'none']
     ctrl_note = ''
     if ctrls:
-        mers = [num(r['mer_db']) for r in ctrls]
-        ctrl_note = (f'\n\nControls（{len(ctrls)} 組 clean）：sync 全 1.00、BER 全 0、'
-                     f'MER {min(mers):.2f}–{max(mers):.2f} dB（spread {max(mers)-min(mers):.2f} dB ✅）。'
-                     f'資料：{link("preamble_pilot_4qam/rf_targeted.csv")}')
-    return table(['攻擊（RF practical）'] + [f'{sir_label(s)} dB' for s in sirs], rows) + ctrl_note
+        ctrl_note = '\n\n' + _ctrl_line(ctrls, 'sync_practical', 'ber_practical') + f' Data: {link("preamble_pilot_4qam/rf_targeted.csv")}'
+    return table(['Attack (RF, practical)'] + [f'{sir_label(s)} dB' for s in sirs], rows) + ctrl_note
 
 
 def b_rf_pulse_duty():
     R = load('pulse_4qam/rf_pulse_duty.csv')
     if not R:
-        return '_（尚無 RF Pulse Duty 資料）_'
+        return '_(no RF Pulse duty-cycle data yet)_'
     jam_rows = sorted([r for r in R if num(r.get('duty_cycle')) > 0], key=lambda r: num(r['duty_cycle']))
     rows = []
     for r in jam_rows:
@@ -449,17 +464,14 @@ def b_rf_pulse_duty():
     ctrls = [r for r in R if num(r.get('duty_cycle')) == 0]
     ctrl_note = ''
     if ctrls:
-        mers = [num(r['mer_db']) for r in ctrls]
-        ctrl_note = (f'\n\nControls（{len(ctrls)} 組 clean）：sync 全 1.00、BER 全 0、'
-                     f'MER {min(mers):.2f}–{max(mers):.2f} dB（spread {max(mers)-min(mers):.2f} dB ✅）。'
-                     f'資料：{link("pulse_4qam/rf_pulse_duty.csv")}')
-    return table(['Duty Cycle', 'In-burst SIR（等平均 +10 dB）', 'sync', 'BER', 'FER', 'MER'], rows) + ctrl_note
+        ctrl_note = '\n\n' + _ctrl_line(ctrls, 'sync_rate', 'ber') + f' Data: {link("pulse_4qam/rf_pulse_duty.csv")}'
+    return table(['Duty cycle', 'In-burst SIR (frame average fixed at +10 dB)', 'Sync', 'BER', 'FER', 'MER'], rows) + ctrl_note
 
 
 def b_sweep_speed():
     R = load('sweep_aj_random_4qam/sweep_speed_sim_rec_rf.csv')
     if not R:
-        return '_（尚無 Sweep Speed 資料）_'
+        return '_(no sweep-speed data yet)_'
     sw = [r for r in R if r.get('intf_type') == 'Sweep' and not math.isnan(num(r.get('period_us')))]
     periods = sorted({int(round(num(r['period_us']))) for r in sw})
     series = [
@@ -487,17 +499,14 @@ def b_sweep_speed():
     ctrls = [r for r in R if r['tier'] == 'RF' and r['intf_type'] == 'Clean']
     ctrl_note = ''
     if ctrls:
-        mers = [num(r['mer_db']) for r in ctrls]
-        ctrl_note = (f'\n\nRF Controls（{len(ctrls)} 組 clean）：sync 全 1.00、BER 全 0、'
-                     f'MER {min(mers):.2f}–{max(mers):.2f} dB（spread {max(mers)-min(mers):.2f} dB ✅）。'
-                     f'資料：{link("sweep_aj_random_4qam/sweep_speed_sim_rec_rf.csv")}')
-    return table(['條件（Sweep 掃頻週期 T_sw）'] + p_hdr, rows) + ctrl_note
+        ctrl_note = '\n\n' + _ctrl_line(ctrls, 'sync_rate', 'ber', label='RF clean controls') + f' Data: {link("sweep_aj_random_4qam/sweep_speed_sim_rec_rf.csv")}'
+    return table(['Condition (sweep period T_sw)'] + p_hdr, rows) + ctrl_note
 
 
 def b_rf_ofdm_im():
     R = load('ofdm_im/rf_ofdm_im_vs_lab5.csv')
     if not R:
-        return '_（尚無 OFDM-IM OTA 資料）_'
+        return '_(no OFDM-IM over-the-air data yet)_'
     sirs = sorted({sir_key(r) for r in R if sir_key(r) is not None})
     rows = []
     for j in ['BJ', 'PBJ_narrow', 'Pulse']:
@@ -510,9 +519,9 @@ def b_rf_ofdm_im():
     cleans = [r for r in R if r['intf_type'] == 'Clean']
     clean_note = ''
     if cleans:
-        clean_note = (f'\n\nClean 基準：Classical 4-QAM 與 OFDM-IM (4,3) Interleaved 皆為 sync 1.00、BER 0、FER 0.00。'
-                      f'資料：{link("ofdm_im/rf_ofdm_im_vs_lab5.csv")}')
-    return table(['干擾', '調變（9,600 bits/frame）'] + [f'{sir_label(s)} dB' for s in sirs], rows) + clean_note
+        clean_note = (f'\n\nClean reference: Classical 4-QAM and OFDM-IM (4,3) interleaved both have sync 1.00, BER 0, FER 0.00. '
+                      f'Data: {link("ofdm_im/rf_ofdm_im_vs_lab5.csv")}')
+    return table(['Jammer', 'Modulation (9,600 bits/frame)'] + [f'{sir_label(s)} dB' for s in sirs], rows) + clean_note
 
 
 def _ctrl_note(ctrls, rel, mer_key, sync_key='sync_rate'):
@@ -525,16 +534,16 @@ def _ctrl_note(ctrls, rel, mer_key, sync_key='sync_rate'):
         spread = max(mers) - min(mers)
         ok = spread <= 1.0
         ok_all &= ok
-        parts.append(f'{M}-QAM：MER {min(mers):.1f}–{max(mers):.1f} dB（差 {spread:.2f} dB {"✅" if ok else "⚠️"}）、'
-                     f'sync {"／".join(fmt_rate(r[sync_key]) for r in C)}、BER {"／".join(fmt_ber(r["ber_std" if "ber_std" in r else "ber_on"]) for r in C)}')
-    return f'Clean controls（前／後各一組）：' + '；'.join(parts) + f'。資料：{link(rel)}', ok_all
+        parts.append(f'{M}-QAM: MER {min(mers):.1f}–{max(mers):.1f} dB (spread {spread:.2f} dB {"✅" if ok else "⚠️"}), '
+                     f'sync {" / ".join(fmt_rate(r[sync_key]) for r in C)}, BER {" / ".join(fmt_ber(r["ber_std" if "ber_std" in r else "ber_on"]) for r in C)}')
+    return f'Clean controls (one before and one after; values listed before / after): ' + '; '.join(parts) + f'. Data: {link(rel)}', ok_all
 
 
 def b_rf_cfo_pilot():
     rel = 'cfo_pilot_4vs16/cfo_pilot_summary.csv'
     R = load(rel)
     if not R:
-        return '_（尚無 CFO + Pilot_only 資料）_'
+        return '_(no CFO + Pilot_only data yet)_'
     t1 = [r for r in R if r['track'] == 'track1']
     fres = sorted({num(r['f_res_hz']) for r in t1})
     rows = []
@@ -546,9 +555,9 @@ def b_rf_cfo_pilot():
             cells = [f'{fmt_ber(by_f[f]["ber_on"])}<br>FER {fmt_rate(by_f[f]["fer_on"])}' if f in by_f else '·' for f in fres]
             rows.append([f'{M}-QAM', lbl] + cells)
         by_f = {num(r['f_res_hz']): r for r in t1 if r['M'] == M and r['intf_name'] == 'Clean'}
-        rows.append([f'{M}-QAM', 'Clean，**關閉 pilot 相位追蹤**'] + [fmt_ber(by_f[f]['ber_off']) if f in by_f else '·' for f in fres])
-    out = table(['調變', '情境（`practical` BER／FER）'] + [f'f_res {f:g} Hz' for f in fres], rows)
-    out += '\n\nf_res = 0 Hz 的 Clean 見下方 controls。每格 100 frames。'
+        rows.append([f'{M}-QAM', 'Clean, **pilot phase tracking off**'] + [fmt_ber(by_f[f]['ber_off']) if f in by_f else '·' for f in fres])
+    out = table(['Modulation', 'Scenario (`practical` BER / FER)'] + [f'f_res {f:g} Hz' for f in fres], rows)
+    out += '\n\nFor Clean at f_res = 0 Hz, see the controls below. Each cell is 100 frames.'
 
     t2 = [r for r in R if r['track'] == 'track2']
     cfos = sorted({num(r['rf_cfo_hz']) for r in t2})
@@ -559,8 +568,8 @@ def b_rf_cfo_pilot():
             if by_c:
                 rows.append([f'{M}-QAM', lbl] + [f'{fmt_ber(by_c[c]["ber_on"])}<br>FER {fmt_rate(by_c[c]["fer_on"])}' if c in by_c else '·' for c in cfos])
         by_c = {num(r['rf_cfo_hz']): r for r in t2 if r['M'] == M and r['intf_name'] == 'Clean'}
-        rows.append([f'{M}-QAM', '估到的 CFO'] + [f'{num(by_c[c]["cfo_est_mean_hz"]) / 1e3:+.2f} kHz' if c in by_c else '·' for c in cfos])
-    out += '\n\n' + table(['調變', '情境（`practical` BER／FER）'] + [f'LO 偏移 {c / 1e3:g} kHz' for c in cfos], rows)
+        rows.append([f'{M}-QAM', 'Estimated CFO'] + [f'{num(by_c[c]["cfo_est_mean_hz"]) / 1e3:+.2f} kHz' if c in by_c else '·' for c in cfos])
+    out += '\n\n' + table(['Modulation', 'Scenario (`practical` BER / FER)'] + [f'RX LO offset {c / 1e3:g} kHz' for c in cfos], rows)
 
     note, _ = _ctrl_note([r for r in R if r['track'].startswith('ctrl')], rel, 'mer_on_db')
     return out + '\n\n' + note
@@ -570,20 +579,20 @@ def b_rf_pilot_count():
     rel = 'pilot_count_1to4/pilot_count_summary.csv'
     R = load(rel)
     if not R:
-        return '_（尚無 Pilot 數量資料）_'
+        return '_(no pilot-count data yet)_'
     Ks = sorted({int(num(r['K'])) for r in R if num(r['K']) > 0})
     rows = []
-    for grp, glbl in [('eq_total', '總干擾功率固定（SIR +10 dB）'), ('eq_per_pilot', '每根 pilot 干擾功率固定')]:
+    for grp, glbl in [('eq_total', 'Fixed total jammer power (SIR +10 dB)'), ('eq_per_pilot', 'Fixed power per jammed pilot')]:
         for M in ['4', '16']:
             by_k = {int(num(r['K'])): r for r in R if r['group'] == grp and r['M'] == M}
             if not by_k:
                 continue
-            for key, rlbl in [('std', '標準 CPE'), ('trim1', 'Trim-1 CPE'), ('mrc', 'Blind MRC')]:
+            for key, rlbl in [('std', 'Standard CPE'), ('trim1', 'Trim-1 CPE'), ('mrc', 'Blind MRC')]:
                 rows.append([glbl, f'{M}-QAM', rlbl] + [f'{fmt_ber(by_k[k]["ber_" + key])}<br>FER {fmt_rate(by_k[k]["fer_" + key])}' if k in by_k else '·' for k in Ks])
     sir_pp = {int(num(r['K'])): num(r['sir_db']) for r in R if r['group'] == 'eq_per_pilot'}
-    out = table(['功率分配', '調變', '接收機（同一批 IQ）'] + [f'K = {k}' for k in Ks], rows)
-    out += ('\n\n「每根 pilot 干擾功率固定」各 K 的整張 frame SIR：' +
-            '、'.join(f'K={k} {sir_pp[k]:+.2f} dB' for k in Ks if k in sir_pp) + '。全部 f_res = 150 Hz，每格 100 frames。')
+    out = table(['Power split', 'Modulation', 'Receiver (same IQ)'] + [f'K = {k}' for k in Ks], rows)
+    out += ('\n\nFrame SIR of each K in the "fixed power per jammed pilot" group: ' +
+            ', '.join(f'K={k} {sir_pp[k]:+.2f} dB' for k in Ks if k in sir_pp) + '. All at f_res = 150 Hz; each cell is 100 frames.')
     note, ok = _ctrl_note([r for r in R if r['group'].startswith('ctrl')], rel, 'mer_std_db')
     return out + '\n\n' + note
 
