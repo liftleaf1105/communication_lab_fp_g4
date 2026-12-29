@@ -23,7 +23,7 @@ if isempty(g)
     hi = N - 16 - 127;
 else
     lo = max(1, g - (320 + num_ofdm_sym * N_sym + 200));   % Search a whole frame before the trigger
-    hi = min(N - 16 - 127, g + 400);
+    hi = min(N - 16 - 127, g + (320 + num_ofdm_sym * N_sym + 200));   % And one frame after (covers B210 TX turn-on transient)
 end
 if hi < lo
     return;

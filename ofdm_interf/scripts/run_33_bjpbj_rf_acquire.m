@@ -4,20 +4,22 @@
 %   Record the actual link and distance below. Confirm the RF setup before transmission.
 % Session order: clean control, then every scenario x SIR, then a clean control again. The two
 % controls detect drift (run_34 compares them). Each session is saved as one RF_*.mat.
-% Set `dry_run = true` to only print the plan and the estimated duration (nothing is transmitted).
+% By default this only prints the plan and the estimated duration (dry_run = true, nothing is transmitted).
+% A caller sets dry_run = false (and skip_prompt = true for an approved batch) before running the script.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
+data_dir = exp_data_dir('bjpbj_4qam');
 
-dry_run = true;                                     % Set false when ready to transmit
+if ~exist('dry_run', 'var'), dry_run = true; end            % true: print the plan, transmit nothing
+if ~exist('skip_prompt', 'var'), skip_prompt = false; end    % false: type YES before each jammed session
 M = 4;
 n_frames = 100;                                     % per session; raise after measuring s/frame
 sirs = [0 5 10 15 20 25];                           % start high-SIR first if time is short
-sec_per_frame = 1.5;                                % update after run_10 (printed in its log)
+sec_per_frame = 0.35;                               % update after run_10 (printed in its log)
 
-cond = struct('distance_m', NaN, 'link', 'unspecified', ...
+cond = struct('distance_m', NaN, 'link', 'antenna', ...
     'intf_type', 'none', 'injection', 'dual_tx', 'rf_approved', true);
-hw = struct('tx_gain', 20, 'rx_gain', 10, 'topology', 'dual_tx_2901');
+hw = struct('tx_gain', 30, 'rx_gain', 20, 'topology', 'dual_tx_2901');
 
 P = ofdm_config('M', M);
 S = bjpbj_scenarios(P);
@@ -44,7 +46,7 @@ for s = 1:numel(S)
         I.sir_db = sirs(q);
         c = cond;
         c.intf_type = char(S(s).name);               % kept as text; the TX-injected spec is in meta.txinj
-        c.skip_prompt = k > 1;                       % typed YES once per sweep
+        c.skip_prompt = skip_prompt;
         cfg = struct('label', sprintf('dualtx_%s_sir%+g_%dqam', S(s).name, sirs(q), M), ...
             'condition', c, 'n_frames', n_frames, 'seed0', 900000 + 1000 * k, 'M', M, ...
             'hw', hw, 'out_dir', data_dir, 'txinj', I);

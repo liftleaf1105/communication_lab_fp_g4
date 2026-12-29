@@ -16,13 +16,17 @@ for attempt = 1:hw.max_hw_retry
         % 0. Flush before transmitting: read until hw.flush_quiet consecutive reads are empty or
         %    below the gate, so an above-gate block after step 1 cannot be a leftover of the
         %    previous frame. Not flushed within max_blocks -> 'stale_buffer', retried (hardware).
+        prev_blk = [];
         q = 0;
         nb = 0;
         while q < hw.flush_quiet && nb < hw.max_blocks
             [rcv, len] = step(radio_Rx);
             nb = nb + 1;
-            if len == 0 || max(abs(rcv(1:len))) <= gate
+            if len == 0
                 q = q + 1;
+            elseif max(abs(rcv(1:len))) <= gate
+                q = q + 1;
+                prev_blk = rcv(1:len);
             else
                 q = 0;
             end
@@ -36,7 +40,7 @@ for attempt = 1:hw.max_hw_retry
         step(radio_Tx, tx_buf);
 
         % 2. Drain stale samples: discard valid blocks until one exceeds the gate (len = 0 -> empty read)
-        prev_blk = [];
+        %    Keep prev_blk from step 0 if the very first block already contains the frame.
         blk = [];
         hit = false;
         ovf_blk = false;
@@ -99,10 +103,10 @@ for attempt = 1:hw.max_hw_retry
         continue;
     end
 
-    % Keep the part around the trigger: 2 frame lengths before, 4 after (3 copies + margin)
+    % Keep the part around the trigger: 3 frame lengths before, 7 after (3 copies stay < 50% so median(T) sits in noise)
     g = numel(prev_blk) + find(abs(blk) > gate, 1);
-    c_lo = max(1, g - 2 * W);
-    c_hi = min(numel(rx), g + 4 * W);
+    c_lo = max(1, g - 3 * W);
+    c_hi = min(numel(rx), g + 7 * W);
     cap.rx = single(rx(c_lo:c_hi));
     cap.g = g - c_lo + 1;
     cap.crop_offset = c_lo - 1;

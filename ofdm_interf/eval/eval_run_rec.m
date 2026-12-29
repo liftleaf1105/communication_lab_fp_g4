@@ -22,7 +22,11 @@ for k = 1:numel(grid)
     sig_valid = false(n_refs, 1);
     recs = repmat(struct('rx', [], 'g', [], 'tx_bits', [], 'true_start', NaN, 'copy_spacing', P.buf_len), n_refs, 1);
     for i = 1:n_refs
-        [y, info] = rec_inject(refs(i).rx, refs(i).ref_start, P, C, seed0 + 1000 * k + i);
+        Ci = C;
+        if isfield(refs(i), 'g') && ~isempty(refs(i).g) && refs(i).g > 2200
+            Ci.noise_end = min(refs(i).ref_start - 200, refs(i).g - 200);
+        end
+        [y, info] = rec_inject(refs(i).rx, refs(i).ref_start, P, Ci, seed0 + 1000 * k + i);
         sig_valid(i) = info.signal_power_valid;
         signal_power(i) = info.P_sig;
         jammer_power(i) = info.jammer_power_frame;

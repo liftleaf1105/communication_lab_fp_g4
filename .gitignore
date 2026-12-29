@@ -1,6 +1,11 @@
 # Large raw IQ captures and MATLAB result binaries (keep CSVs & checksums in Git)
 ofdm_interf/data/*.mat
+ofdm_interf/data/**/*.mat
 ofdm_interf/results/*.mat
+ofdm_interf/results/**/*.mat
+
+# Report PDF (kept out of Git; any version, e.g. "Communication_Lab (2).pdf")
+/Communication_Lab*.pdf
 
 # MATLAB / OS temporary files
 *.asv

@@ -1,0 +1,8 @@
+label,file,noise_pk,n_no_trigger,attempt,flagged
+ctrl_pre_pulseduty_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_ctrl_pre_pulseduty_4qam_20261222_145831.mat,0.000648456643402839,0,1,0
+dualtx_Pulse_d005_favg10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_dualtx_Pulse_d005_favg10_4qam_20261222_145917.mat,0.000721427292200552,0,1,0
+dualtx_Pulse_d050_favg10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_dualtx_Pulse_d050_favg10_4qam_20261222_150005.mat,0.0006965976106994,0,1,0
+dualtx_Pulse_d100_favg10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_dualtx_Pulse_d100_favg10_4qam_20261222_150050.mat,0.00069222902382488,0,1,0
+dualtx_Pulse_d025_favg10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_dualtx_Pulse_d025_favg10_4qam_20261222_150138.mat,0.000655964349863515,0,1,0
+dualtx_Pulse_d010_favg10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_dualtx_Pulse_d010_favg10_4qam_20261222_150223.mat,0.000672787286313651,0,1,0
+ctrl_post_pulseduty_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\pulse_duty_4qam\RF_ctrl_post_pulseduty_4qam_20261222_150311.mat,0.000747671881429967,0,1,0

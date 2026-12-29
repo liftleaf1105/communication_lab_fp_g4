@@ -7,7 +7,7 @@ function [refs, P, info] = rec_build_refs(files)
 if ischar(files) || isstring(files)
     files = cellstr(files);
 end
-refs = struct('rx', {}, 'ref_start', {}, 'tx_bits', {}, 'seed', {}, 'source', {});
+refs = struct('rx', {}, 'ref_start', {}, 'g', {}, 'tx_bits', {}, 'seed', {}, 'source', {});
 info = struct('n_records', 0, 'n_captured', 0, 'n_sync', 0, 'n_kept', 0);
 P = [];
 for fi = 1:numel(files)
@@ -36,7 +36,7 @@ for fi = 1:numel(files)
         if ~(C.sync_ok && C.integrity_ok) || s1 < 2500
             continue;                              % Need intact capture and >= 2000 noise samples before it
         end
-        refs(end+1) = struct('rx', r.rx, 'ref_start', s1, 'tx_bits', r.tx_bits, 'seed', r.seed, ...
+        refs(end+1) = struct('rx', r.rx, 'ref_start', s1, 'g', r.g, 'tx_bits', r.tx_bits, 'seed', r.seed, ...
             'source', string(files{fi})); %#ok<AGROW>
     end
 end

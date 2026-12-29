@@ -7,8 +7,8 @@
 %   stability  : MER spread across sessions of the same M <= 1 dB
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
-out_dir = fullfile(root, 'results');
+data_dir = exp_data_dir('clean');
+out_dir = exp_results_dir('gates');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 crit = struct('trigger_fail_max', 0.01, 'sync_min', 0.99, 'integrity_fail_max', 0.01, ...

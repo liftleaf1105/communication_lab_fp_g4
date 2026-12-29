@@ -1,0 +1,14 @@
+label,file,noise_pk,n_no_trigger,attempt,flagged
+ctrl_pre_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_ctrl_pre_4qam_20261213_140519.mat,0.000730847368451426,0,1,0
+dualtx_Pulse_sir+20_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir+20_4qam_20261213_140611.mat,0.000685471787474515,0,1,0
+dualtx_Pulse_sir+0_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir+0_4qam_20261213_140703.mat,0.000705230199223748,0,1,0
+dualtx_BJ_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_BJ_sir+10_4qam_20261213_140753.mat,0.000715391089384703,0,1,0
+dualtx_Pulse_sir-5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir-5_4qam_20261213_140848.mat,0.000777645734253049,1,1,0
+dualtx_Pulse_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir+5_4qam_20261213_140937.mat,0.000695929090303743,0,1,0
+ctrl_mid_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_ctrl_mid_4qam_20261213_141028.mat,0.000778969119027149,0,1,0
+dualtx_Pulse_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir+10_4qam_20261213_141119.mat,0.00076661404456178,0,1,0
+dualtx_Pulse_sir+15_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir+15_4qam_20261213_141209.mat,0.00077173635022939,0,1,0
+dualtx_Pulse_sir+25_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir+25_4qam_20261213_141301.mat,0.000754007251678021,0,1,0
+dualtx_BJ_sir+15_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_BJ_sir+15_4qam_20261213_141352.mat,0.000740659269519143,0,1,0
+dualtx_Pulse_sir-10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_dualtx_Pulse_sir-10_4qam_20261213_141445.mat,0.000764181530319665,0,1,0
+ctrl_post_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\rf_pulse\RF_ctrl_post_4qam_20261213_141538.mat,0.000731464897537134,0,1,0

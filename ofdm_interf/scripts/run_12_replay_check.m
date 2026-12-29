@@ -6,12 +6,12 @@
 % Also writes a SHA-256 checksum list so the raw IQ can be kept outside Git and verified later.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-data_dir = fullfile(root, 'data');
-out_dir = fullfile(root, 'results');
+data_dir = fullfile(root, 'data');                      % one sub-folder per experiment (see exp_data_dir)
+out_dir = exp_results_dir('gates');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
-files = dir(fullfile(data_dir, 'RF_*.mat'));
+files = dir(fullfile(data_dir, '*', 'RF_*.mat'));     % every experiment folder; rejected/ sub-folders are skipped
 if isempty(files)
-    error('run_12_replay_check: no RF_*.mat in %s. Record a session first (run_10).', data_dir);
+    error('run_12_replay_check: no RF_*.mat in %s/<experiment>. Record a session first (run_10).', data_dir);
 end
 rows = {};
 all_ok = true;

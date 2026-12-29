@@ -3,7 +3,7 @@
 % radio can stream a few blocks (receive only). Run this first in every lab session.
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(root));
-out_dir = fullfile(root, 'results');
+out_dir = exp_results_dir('gates');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 chk = struct('item', {}, 'ok', {}, 'detail', {});
 
@@ -49,7 +49,11 @@ if ~isempty(idx_2920)
         end
         rx_ok = nValid >= 10 && nOvf == 0;
         detail = sprintf('%d valid, %d empty, %d overflow, noise rms %.2e, peak %.2e', nValid, nEmpty, nOvf, median(rmsv), pk);
+        release(rx);
+        clear rx c;
     catch ME
+        if exist('rx', 'var'), try release(rx); catch, end; clear rx; end
+        clear c;
         detail = ME.message;
     end
 end

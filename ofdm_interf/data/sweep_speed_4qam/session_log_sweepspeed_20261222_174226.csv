@@ -1,0 +1,15 @@
+label,file,noise_pk,n_no_trigger,attempt,flagged
+ctrl_pre_sweepspeed_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_ctrl_pre_sweepspeed_4qam_20261222_173218.mat,0.000597240680597302,0,1,0
+dualtx_Sweep_T00100us_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00100us_sir+5_4qam_20261222_173304.mat,0.000629420708812473,0,1,0
+dualtx_Sweep_T01000us_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T01000us_sir+10_4qam_20261222_173351.mat,0.000561489435488015,0,1,0
+dualtx_Sweep_T00050us_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00050us_sir+5_4qam_20261222_173437.mat,0.000570061987241135,0,1,0
+dualtx_Sweep_T20000us_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T20000us_sir+10_4qam_20261222_173524.mat,0.000587035250760562,0,1,0
+dualtx_Sweep_T00050us_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00050us_sir+10_4qam_20261222_173610.mat,0.000565604388609266,0,1,0
+dualtx_Sweep_T00100us_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00100us_sir+10_4qam_20261222_173657.mat,0.000590096462364612,0,1,0
+dualtx_Sweep_T01000us_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T01000us_sir+5_4qam_20261222_173743.mat,0.000612273562375905,0,1,0
+dualtx_Sweep_T00250us_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00250us_sir+5_4qam_20261222_173830.mat,0.000546349891884592,0,1,0
+dualtx_Sweep_T20000us_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T20000us_sir+5_4qam_20261222_173916.mat,0.00058304162759303,0,1,0
+dualtx_Sweep_T00020us_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00020us_sir+10_4qam_20261222_174002.mat,0.000546773433516721,0,1,0
+dualtx_Sweep_T00020us_sir+5_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00020us_sir+5_4qam_20261222_174047.mat,0.00054164708132754,0,1,0
+dualtx_Sweep_T00250us_sir+10_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_dualtx_Sweep_T00250us_sir+10_4qam_20261222_174133.mat,0.000657999394205731,0,1,0
+ctrl_post_sweepspeed_4qam,E:\大四上世庭\通訊實驗\final\communication_lab_fp_g4\ofdm_interf\data\sweep_speed_4qam\RF_ctrl_post_sweepspeed_4qam_20261222_174220.mat,0.000588722009443075,0,1,0
