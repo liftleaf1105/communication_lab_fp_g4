@@ -1,0 +1,150 @@
+% ==============================================================================
+% Section III: Theoretical Analysis and Experimental Results
+% Compatible with IEEEtran (two-column) via \input{section3_results}
+% ==============================================================================
+
+\section{Theoretical Analysis and Experimental Results}
+\label{sec:results}
+
+\subsection{Baseline Seven-Jammer Benchmark (4-QAM: SIM, REC, and RF OTA)}
+\label{subsec:bench_4qam}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{P01_4QAM_All7_ThreeTier_Summary.png}
+    \caption{4-QAM benchmark across all seven energy and dynamic jamming scenarios: (a)~software simulation (SIM, genie-aided timing) with analytical curves, (b)~recorded clean signal with digital jamming injection (REC, genie-aided timing), and (c)~905~MHz Dual-TX USRP OTA (\texttt{practical} receiver). $^*$In~(c), \texttt{AJ} at $+25~\text{dB}$ is omitted due to a single corrupted frame ($99/100$ frames error-free, $\text{FER} = 0.01$; raw CSV retained).}
+    \label{fig:bench_4qam}
+\end{figure*}
+
+Fig.~\ref{fig:bench_4qam} compares all seven energy and dynamic jamming scenarios under 4-QAM across software simulation (\texttt{SIM}, genie-aided timing), recorded clean signal with digital jamming injection (\texttt{REC}, genie-aided timing), and $905~\text{MHz}$ Dual-TX \texttt{RF OTA} (\texttt{practical} receiver).
+
+Three baseline results verify our measurement pipeline:
+\begin{enumerate}
+    \item \emph{Agreement among theory, SIM, and REC}: In Fig.~\ref{fig:bench_4qam}(a), simulated \texttt{BJ} and \texttt{PBJ\_narrow} match the analytical curves (\texttt{theory\_bj\_pbj}) after adding the $+1.8~\text{dB}$ ($10\log_{10} 1.5$) least-squares (LS) channel estimation loss from averaging two LTS symbols (Appendix~\ref{app:deriv}). Comparing Fig.~\ref{fig:bench_4qam}(a) and~(b), \texttt{REC} closely reproduces \texttt{SIM} for all seven jammers (e.g., at $+15~\text{dB}$, \texttt{PBJ\_narrow} BER is $5.79\times 10^{-3}$ in REC vs.\ $5.58\times 10^{-3}$ in SIM), showing that hardware quantization and phase noise are small compared to the injected jamming.
+    \item \emph{Frequency-domain crossover and \texttt{AJ} vs.\ \texttt{PBJ\_half}}: Below $\text{SIR} \approx 6~\text{dB}$, \texttt{BJ} yields higher BER than \texttt{PBJ\_narrow} ($0.250$ vs.\ $6.85\times 10^{-2}$ at $0~\text{dB}$); above $6~\text{dB}$, the order reverses (at $+15~\text{dB}$, \texttt{BJ} reaches $0$ errors while \texttt{PBJ\_narrow} stays at $5.58\times 10^{-3}$). Both \texttt{AJ} (two-level $1{:}2$ mask) and uniform \texttt{PBJ\_half} cover $\rho = 0.5$ of the active band and produce nearly identical BER across all three tiers ($0.221$ vs.\ $0.223$ at $0~\text{dB}$), consistent with~\cite{kaplan2020itnac}.
+    \item \emph{OTA results and noted deviations}: Fig.~\ref{fig:bench_4qam}(c) preserves the same relative order on USRP hardware (using the clean evening re-measurement for \texttt{PBJ\_narrow} at $+20$ and $+25~\text{dB}$). At $-5~\text{dB}$, strong interference during the LTS degrades LS channel estimation, pushing SIM BER for \texttt{PBJ\_half}/\texttt{AJ} ($1.7\text{--}1.8\times$) and \texttt{Random} ($3.5\times$) above the simplified analytical curve. In OTA, \texttt{AJ} at $+25~\text{dB}$ had one corrupted frame out of $100$ ($\text{FER} = 0.01$) and is omitted from Fig.~\ref{fig:bench_4qam}(c).
+\end{enumerate}
+
+\subsection{Concentrated Jamming in Frequency and Time: 16-QAM and Pulse Duty Cycle}
+\label{subsec:concentrated}
+
+Both partial-band jamming (\texttt{BJ} $\to$ \texttt{PBJ\_half} $\to$ \texttt{PBJ\_narrow}) and pulsed jamming (\texttt{BJ} $\to$ \texttt{Pulse}) concentrate a fixed amount of jamming energy into fewer resources. Consider a jammer with fixed frame-average $\overline{\text{SIR}} = P_S / P_J$ that focuses its power on a fraction $\alpha \in (0, 1]$ of the subcarriers ($\alpha = \rho$ for \texttt{PBJ}) or time ($\alpha = d$ for \texttt{Pulse}). On the jammed portion, the interference power is $1/\alpha$ times stronger, so the effective per-subcarrier signal-to-interference-plus-noise ratio (SINR) becomes $\gamma_{\text{hit}}(\alpha) = \big(\text{SNR}_0^{-1} + (\alpha\,\overline{\text{SIR}})^{-1}\big)^{-1}$, where $\text{SNR}_0 = P_S / \sigma_w^2$ is the jammer-free SNR. The overall bit error probability is the weighted average of the jammed and clean portions:
+\begin{equation}
+\overline{P}_b(\alpha) = \alpha\, f\!\big(\gamma_{\text{hit}}(\alpha)\big) + (1-\alpha)\, f(\text{SNR}_0),
+\label{eq:convex_pb}
+\end{equation}
+where $f(\gamma) \propto Q\!\big(\sqrt{c_M \gamma}\big)$ is the uncoded $M$-QAM BER, $Q(x) = \frac{1}{\sqrt{2\pi}}\int_x^\infty e^{-t^2/2}\,dt$ is the Gaussian tail function, and $c_M = \frac{3}{M-1}$ is the minimum-distance factor for unit-average-power $M$-QAM ($c_4 = 1$ for 4-QAM; $c_{16} = 1/5$ for 16-QAM). Neglecting background noise, $\overline{P}_b(\alpha) \propto \alpha\, Q\!\big(\sqrt{\alpha\, c_M \overline{\text{SIR}}}\big)$: when $c_M \overline{\text{SIR}}$ is small, $Q(\cdot)$ stays near $0.5$ so $\overline{P}_b(\alpha) \propto \alpha$ favors uniform jamming ($\alpha = 1$); when $c_M \overline{\text{SIR}}$ is large, reducing $\alpha$ causes $Q(\cdot)$ to grow exponentially faster than $\alpha$ decreases, so concentrated jamming ($\alpha < 1$) increases BER (Appendix~\ref{app:deriv}). Because 16-QAM reduces $c_M$ by a factor of $5$ ($-6.99~\text{dB}$), the \texttt{BJ}/\texttt{PBJ} crossover is expected to shift rightward by about $7~\text{dB}$.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{P02_Convexity_16QAM_and_PulseDuty.png}
+    \caption{Concentrated jamming in frequency and time: (a)~4-QAM vs.\ 16-QAM REC crossover shift ($\approx 6~\text{dB} \to 13.5~\text{dB}$), (b)~all seven 16-QAM OTA jammers shifted to estimated RX SIR and overlaid on REC, and (c)~equal-average-power \texttt{Pulse} duty-cycle sweep in OTA ($\overline{\text{SIR}} = +10~\text{dB}$).}
+    \label{fig:concentrated}
+\end{figure*}
+
+Fig.~\ref{fig:concentrated} verifies both cases on hardware:
+\begin{enumerate}
+    \item \emph{4-QAM vs.\ 16-QAM crossover shift}: In Fig.~\ref{fig:concentrated}(a), moving from 4-QAM to 16-QAM in REC shifts the \texttt{BJ}/\texttt{PBJ\_narrow} crossover from $\approx 6~\text{dB}$ to $\approx 13.5~\text{dB}$ ($+7.5~\text{dB}$, close to the $6.99~\text{dB}$ theoretical value). In 16-QAM OTA, \texttt{BJ} causes higher BER at nominal $+5~\text{dB}$, while \texttt{PBJ\_narrow} overtakes \texttt{BJ} by $2.7\times$ to $20.6\times$ across $+10$ to $+20~\text{dB}$.
+    \item \emph{All-7 16-QAM OTA alignment}: The $37$ 16-QAM OTA test runs were recorded on two dates with a $\approx 2.5\text{--}3~\text{dB}$ antenna-placement difference (clean-link MER of $23.5~\text{dB}$ vs.\ $20.9~\text{dB}$, where higher MER indicates a cleaner link). After applying the excess-$\text{EVM}^2$ alignment from Section~\ref{subsec:platform_scenarios} (Table~\ref{tab:b4}), all seven 16-QAM OTA curves closely track REC in Fig.~\ref{fig:concentrated}(b), and \texttt{AJ} again matches \texttt{PBJ\_half}.
+    \item \emph{Time-domain pulse duty-cycle sweep}: In Fig.~\ref{fig:concentrated}(c) ($7$ OTA test runs at fixed $\overline{\text{SIR}} = +10~\text{dB}$), reducing the pulse duty cycle $d$ from $100\%$ (\texttt{BJ}) to $5\%$ monotonically increases OTA BER by $45.9\times$ ($1.85\times 10^{-4}$ to $8.51\times 10^{-3}$; $\text{FER}: 65\% \to 100\%$) using the same total jammer energy.
+\end{enumerate}
+
+\subsection{Effect of Chirp Sweep Speed Across $T_u = 64~\mu\text{s}$}
+\label{subsec:sweep_speed}
+
+A linear FM chirp (\texttt{Sweep}) has an instantaneous bandwidth of $B_0 = 100~\text{kHz}$ and sweeps across the OFDM band $B_{\text{ofdm}} = 52\Delta f_{\text{sc}} = 812.5~\text{kHz}$ with period $T_{\text{sw}}$. Within one $64$-point FFT window ($T_u = 64~\mu\text{s}$), its center frequency moves by $\Delta f_{\text{sym}} = B_{\text{ofdm}}(T_u / T_{\text{sw}})$. The effective bandwidth occupied during a single OFDM symbol is therefore
+\begin{equation}
+B_{\text{eff}}(T_{\text{sw}}) \approx \min\!\left(B_{\text{ofdm}},\; B_0 + B_{\text{ofdm}}\frac{T_u}{T_{\text{sw}}}\right).
+\label{eq:sweep_beff}
+\end{equation}
+By Parseval's theorem, the jammer power per subcarrier is inversely proportional to $B_{\text{eff}}(T_{\text{sw}})$. A slow sweep ($T_{\text{sw}} \gg T_u$) behaves like quasi-static \texttt{PBJ\_narrow}, whereas a fast sweep ($T_{\text{sw}} \le T_u$) spreads energy across all $52$ active subcarriers like \texttt{BJ}. As a result, speeding up the sweep past $T_{\text{sw}} \approx 64~\mu\text{s}$ has opposite effects at low and high SIR: faster sweeping increases BER at low SIR ($0~\text{dB}$), but decreases BER at high SIR ($+10$ to $+15~\text{dB}$).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{SweepSpeed_01_SIM_REC_OTA_PhaseTransition.png}
+    \caption{Effect of chirp sweep period $T_{\text{sw}}$ across $T_u = 64~\mu\text{s}$ in SIM, REC, and $14$ Dual-TX OTA test runs.}
+    \label{fig:sweep_speed}
+\end{figure}
+
+Fig.~\ref{fig:sweep_speed} tests $T_{\text{sw}} \in \{20, 50, 100, 250, 1000, 20000\}~\mu\text{s}$ in SIM, REC, and $14$ OTA test runs:
+\begin{itemize}
+    \item \emph{SIM and REC}: Both tiers agree closely across all sweep speeds. Reducing $T_{\text{sw}}$ from $20{,}000~\mu\text{s}$ to $50~\mu\text{s}$ raises BER by $2.2\times$ at $0~\text{dB}$ ($0.126 \to 0.277$), whereas reducing $T_{\text{sw}}$ to $20~\mu\text{s}$ at $+15~\text{dB}$ lowers SIM BER by $354\times$ (REC: $211\times$).
+    \item \emph{OTA verification}: On USRP hardware, speeding up the sweep from $20{,}000~\mu\text{s}$ to $20~\mu\text{s}$ lowers OTA BER by $5.8\times$ at nominal $+5~\text{dB}$ and by $43.9\times$ at $+10~\text{dB}$ ($\text{FER}: 100\% \to 5\%$). (Nominal $0~\text{dB}$ is omitted in OTA because $\text{sync\_rate} = 0\%$; at $+10~\text{dB}$, the $50~\mu\text{s}$ run had a $1.5~\text{dB}$ lower MER and a slight BER bump, while \texttt{FER} still decreased monotonically.)
+\end{itemize}
+
+\subsection{Protocol-Aware Attacks, Preamble Spoofing, Effect of CFO, and Robust Pilot Defense}
+\label{subsec:protocol_attacks}
+
+Next, we examine attacks that target specific parts of the Wi-Fi-based OFDM frame rather than the data band uniformly, across $137$ Dual-TX OTA test runs (\texttt{rf\_targeted}: $69$, \texttt{cfo\_pilot\_4vs16}: $48$, and \texttt{pilot\_count\_1to4}: $20$).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{P03_Protocol_Targeted_and_Spoofing_OTA.png}
+    \caption{Protocol-aware and preamble-spoofing OTA test results (4-QAM, nominal TX SIR $0$--$25~\text{dB}$, $69$ test runs): (a)~time-selective synchronization rate (\texttt{STS\_only} vs.\ \texttt{LTS\_only}), (b)~pilot-targeted BER, and (c)~preamble-spoofing BER. Points with $\text{sync\_rate} = 0\%$ (e.g., \texttt{BJ\_all} and \texttt{Pilot\_only} at $0~\text{dB}$) are omitted from conditional BER.}
+    \label{fig:targeted_ota}
+\end{figure*}
+
+\subsubsection{Time-Selective Preamble Attacks (\texttt{STS\_only} vs.\ \texttt{LTS\_only})}
+In time-selective jamming, the jammer turns on only during a chosen part of each frame: the STS (\texttt{STS\_only}, samples $0\text{--}159$), the LTS (\texttt{LTS\_only}, samples $160\text{--}319$), the whole preamble (\texttt{Preamble\_all}, samples $0\text{--}319$), or only the data symbols (\texttt{Payload\_only}, samples $320\text{--}8319$). Although \texttt{STS\_only} and \texttt{LTS\_only} each last only $1.92\%$ of the frame ($-17.2~\text{dB}$ less energy than \texttt{BJ\_all}), their effects in Fig.~\ref{fig:targeted_ota}(a) are very different. Coarse STS detection sums $L = 128$ samples ($+21.1~\text{dB}$ processing gain), so \texttt{STS\_only} maintains $97\%$ sync and $\text{BER} = 0$ at both $0$ and $+5~\text{dB}$. In contrast, fine timing (\texttt{peak\_ratio} $> 8$, \texttt{lts\_sim} $> 0.9$) and LS channel estimation depend directly on the two LTS symbols ($+3~\text{dB}$ averaging), and any channel estimation error affects all $100$ data symbols. As a result, \texttt{LTS\_only} lowers \texttt{sync\_rate} to $1\%$ at $0~\text{dB}$ and $11\%$ at $+5~\text{dB}$ ($\text{FER} = 100\% / 98\%$), comparable to full-frame \texttt{BJ\_all} ($0\% / 7\%$) using $1/52$ of the energy. (At $+5~\text{dB}$, the low conditional BER among the few synchronized frames reflects selection bias; equal-energy genie-aided results in Appendix~\ref{app:gates} confirm $>2\times 10^5\times$ higher BER than \texttt{BJ\_all} at the same frame-average SIR.)
+
+\subsubsection{Pilot-Only Jamming and Preamble Spoofing (\texttt{Spoof\_STS}, \texttt{Spoof\_LTS}, \texttt{Spoof\_Preamble})}
+Fig.~\ref{fig:targeted_ota}(b) compares \texttt{PBJ\_data\_only} ($7$ data tones, $0$ pilots), \texttt{PBJ\_pilot\_hit} ($6$ data tones, $1$ pilot), and \texttt{Pilot\_only} ($0$ data tones, $4$ pilots). Concentrating all jammer power on the four pilot tones ($52/4 = 13\times$, $+11.1~\text{dB}$) corrupts the phase estimate $\hat{\phi}_m$ and rotates all $48$ clean data tones by $e^{-j\Delta\phi_m}$. Even with zero data tones jammed, \texttt{Pilot\_only} produces $19.7\%$ BER at $+5~\text{dB}$ ($5.3\times$ higher than \texttt{PBJ\_data\_only} at $3.73\%$) and $3.07\%$ BER ($\text{FER} = 100\%$) at $+10~\text{dB}$ (where \texttt{BJ\_all} has $\text{BER} = 0$), with the received OTA constellation showing circular phase rotation across all $48$ data tones.
+
+Fig.~\ref{fig:targeted_ota}(c) evaluates preamble spoofing, where the jammer continuously repeats the valid STS (\texttt{Spoof\_STS}), LTS (\texttt{Spoof\_LTS}), or full preamble (\texttt{Spoof\_Preamble}) waveform. Because \texttt{STS} has non-zero energy on only $12$ subcarriers ($\pm 4, \pm 8, \dots, \pm 24$, all data tones and zero pilots), \texttt{Spoof\_STS} concentrates power by $52/12 = 4.33\times$ ($+6.37~\text{dB}$) onto those $12$ tones while keeping $100\%$ sync across $0\text{--}25~\text{dB}$. At $+10~\text{dB}$, \texttt{Spoof\_STS} causes $1.50\%$ BER ($\text{FER} = 100\%$), with errors appearing only on every fourth subcarrier in OTA reception. By comparison, \texttt{Spoof\_LTS} spreads its power over all $52$ active subcarriers (giving $62\%/71\%$ sync at $0/+5~\text{dB}$ and only $0.03\%$ BER at $+10~\text{dB}$), while \texttt{Spoof\_Preamble} falls in between ($0.30\%$ BER, $\text{FER} = 97\%$ at $+10~\text{dB}$).
+
+\subsubsection{Effect of Residual CFO on Pilot-Only Jamming}
+Because the four pilot tones track residual CFO across the $100$ OFDM data symbols, we sweep residual CFO $f_{\text{res}} \in \{0, 30, 80, 150, 400\}~\text{Hz}$ in OTA test runs (Fig.~\ref{fig:cfo_pilot}, \texttt{cfo\_pilot\_4vs16}). When pilot correction is turned off (\texttt{ber\_off}), cumulative phase drift $2\pi f_{\text{res}} m T_{\text{sym}}$ degrades even jammer-free 4-QAM at $400~\text{Hz}$ to $49.0\%$ BER, showing that the receiver cannot disable pilot tracking when residual CFO is present. When standard pilot tracking is enabled under \texttt{Pilot\_only}, TX Ch~1 and Ch~2 rotate together, so the common CFO rotation is cancelled by pilot tracking and BER is governed mainly by the pilot-induced phase error $\Delta\phi_m$ rather than $f_{\text{res}}$ itself. Consequently, $+5~\text{dB}$ remains nearly flat across $0$--$400~\text{Hz}$; at $+10~\text{dB}$, 16-QAM rises modestly ($3.63\times 10^{-2}$ to $4.83\times 10^{-2}$, $\text{FER} = 100\%$), while 4-QAM rises from $1.50\times 10^{-3}$ ($\text{FER} = 51\%$) to $8.47\times 10^{-3}$ ($\text{FER} = 78\%$) due to slight MER variation and small inter-carrier interference. (A separate RF LO frequency-offset sweep up to $35~\text{kHz}$ confirming the Lab~5 STS $\pm 31.25~\text{kHz}$ acquisition limit is documented in Appendix~\ref{app:gates}.)
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{01_OTA_ResidualCFO_Pilot_4vs16_BER.png}
+    \caption{Effect of residual CFO ($f_{\text{res}} = 0$--$400~\text{Hz}$) on \texttt{Pilot\_only} jamming in 4-QAM and 16-QAM Dual-TX OTA.}
+    \label{fig:cfo_pilot}
+\end{figure}
+
+\subsubsection{Concentrated $K = 1\dots 4$ Pilot Attack and Receiver-Side Defense}
+Standard Lab~5 pilot tracking adds all four pilot estimates with equal weight, so one heavily jammed pilot can distort the phase estimate for the entire symbol. Without changing the transmitter, we test two receiver-side defenses (Appendix~\ref{app:deriv}): \texttt{Trimmed-1}, which drops the single pilot with the largest deviation before averaging, and maximum-ratio combining (\texttt{MRC}), which weights each pilot inversely by its estimated interference-plus-noise variance.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{01_OTA_PilotCount_EqualTotalPower_4vs16.png}
+    \caption{Equal-total-power $K = 1\dots 4$ pilot-count attack ($\text{SIR} = +10~\text{dB}$, $f_{\text{res}} = 150~\text{Hz}$) comparing standard tracking, \texttt{Trimmed-1}, and \texttt{MRC} in Dual-TX OTA.}
+    \label{fig:pilot_count}
+\end{figure}
+
+Across $20$ OTA test runs at $f_{\text{res}} = 150~\text{Hz}$ (Fig.~\ref{fig:pilot_count}):
+\begin{itemize}
+    \item \emph{Equal total power (\texttt{eq\_total}, $\text{SIR} = +10~\text{dB}$)}: Under standard tracking, jamming $K = 1$ pilot causes $4.8\times$ higher 4-QAM BER ($1.89\times 10^{-2}$, $\text{FER} = 90\%$) than spreading the same power across $K = 4$ pilots ($3.90\times 10^{-3}$, $\text{FER} = 77\%$).
+    \item \emph{Defense performance}: With \texttt{Trimmed-1} or \texttt{MRC}, \texttt{eq\_total} 4-QAM BER at $K = 1$ drops by $230\times$ (from $1.89\times 10^{-2}$ to $8.21\times 10^{-5}$). Under equal per-pilot power (\texttt{eq\_per\_pilot}, Appendix~\ref{app:gates}), \texttt{Trimmed-1}/\texttt{MRC} reduces $K = 1$ BER from $4.27\times 10^{-3}$ to $0$ ($\text{FER} = 0\%$), and at $K = 3$ (where \texttt{Trimmed-1} can drop only one jammed pilot), \texttt{MRC} still lowers standard BER from $4.69\times 10^{-3}$ ($\text{FER} = 93\%$) to $3.13\times 10^{-6}$ ($\text{FER} = 3\%$).
+\end{itemize}
+
+\subsection{Waveform-Level Counter-Jamming: Subcarrier-Interleaved OFDM-IM}
+\label{subsec:ofdm_im}
+
+While \texttt{Trimmed-1}/\texttt{MRC} protects the four pilot tones, data-band jammers (\texttt{BJ}, \texttt{PBJ\_narrow}, \texttt{Pulse}) still degrade the payload. To defend against data-band jamming without increasing transmit power or reducing data rate, we implement OFDM with index modulation (OFDM-IM) using interleaved subcarrier grouping (Appendix~\ref{app:deriv}).
+
+\subsubsection{Equal-Rate, Equal-Power Design and Interleaving}
+In \texttt{OFDM-IM (4,3,4-QAM)}, the $48$ data tones are divided into $g = 12$ subblocks of $n = 4$ tones. Each subblock turns on $k = 3$ tones to carry 4-QAM symbols ($6$~bits) and leaves $1$~tone off, using the active-tone pattern to carry $\lfloor \log_2 \binom{4}{3} \rfloor = 2$ extra index bits. This gives $8~\text{bits/subblock}$ ($9{,}600~\text{bits/frame}$), matching classical 4-QAM exactly. Each active tone is scaled by $\sqrt{4/3}$ ($+1.25~\text{dB}$), keeping the average per-tone power equal to $(3/4)(4/3) = 1.00$. At the receiver, a joint maximum-likelihood (ML) detector decodes the active indices and symbols across all $4$~tones of each subblock together.
+
+In uncoded classical OFDM, each subcarrier is demodulated independently, so reordering (interleaving) the subcarriers does not change the average BER ($0\%$ gain); it only spreads the bit errors across different positions. In OFDM-IM, however, four subcarriers are decoded jointly as one subblock. In \emph{contiguous OFDM-IM}, each subblock groups four adjacent tones ($[1,2,3,4]$, $[5,6,7,8]$, \dots), allowing the $7$-tone \texttt{PBJ\_narrow} jammer to cover an entire subblock at once. In \emph{subcarrier-interleaved OFDM-IM}, we instead group tones spaced $g = 12$ subcarriers apart, so subblock $b \in \{1,\dots,12\}$ uses $\{b, b+12, b+24, b+36\}$. With this interleaved grouping, any narrowband jammer of width $\le 12$ tones hits at most one tone in each subblock, leaving the other three $+1.25~\text{dB}$-boosted tones clean to help recover the active-tone index.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{P04_OFDM_IM_Theory_Fading_and_OTA.png}
+    \caption{Subcarrier-interleaved OFDM-IM (equal rate $9{,}600~\text{bits/frame}$ and equal average power): (a)~verification against~\cite{kaplan2020itnac} ($N = 128$, $10$-tap Rayleigh fading, $\text{SNR} = 30~\text{dB}$), (b)~modulation and interleaved grouping comparison under AWGN and $6$-tap Rayleigh fading, and (c)~back-to-back $905~\text{MHz}$ Dual-TX OTA ($42$ test runs; under \texttt{BJ} at $\le +5~\text{dB}$, $\text{sync\_rate} = 0\%$ and $\text{FER} = 100\%$).}
+    \label{fig:ofdm_im}
+\end{figure*}
+
+\subsubsection{Results from Simulation to 42-Run Dual-TX OTA}
+Fig.~\ref{fig:ofdm_im} summarizes OFDM-IM across simulation and hardware:
+\begin{enumerate}
+    \item \emph{Verification against~\cite{kaplan2020itnac} (Fig.~\ref{fig:ofdm_im}a)}: Reproducing the benchmark in~\cite{kaplan2020itnac} ($N = 128$, $(4,2)$ BPSK, $10$-tap Rayleigh fading, $\text{SNR} = 30~\text{dB}$) gives the expected SIR crossover thresholds ($\approx 17~\text{dB}$ for \texttt{BJ}, $\approx 19.5~\text{dB}$ for \texttt{PBJ}), confirming our joint-ML detector and analytical average bit error probability (ABEP) bound.
+    \item \emph{Modulation choice and multipath fading (Fig.~\ref{fig:ofdm_im}b)}: At $2.0~\text{bps/subc}$, \texttt{(4,3,4-QAM)} outperforms \texttt{(4,2,8-PSK)} because the denser 8-PSK constellation loses more than the $+3.01~\text{dB}$ power boost recovers. Under \texttt{PBJ\_narrow}, interleaved grouping lowers BER by $2.37\times$ over contiguous OFDM-IM at $+15~\text{dB}$ and beats classical 4-QAM by $6.67\times$ at $+20~\text{dB}$, with similar gains under $6$-tap Rayleigh fading.
+    \item \emph{Back-to-back $905~\text{MHz}$ Dual-TX OTA (Fig.~\ref{fig:ofdm_im}c, $42$ test runs)}: Tested in back-to-back pairs on USRP hardware, subcarrier-interleaved \texttt{OFDM-IM (4,3,4-QAM)} outperforms classical 4-QAM at moderate-to-high SIR:
+    \begin{itemize}
+        \item \texttt{BJ} ($+10~\text{dB}$): BER drops $2.41\times$ ($\text{FER}: 81\% \to 41\%$).
+        \item \texttt{PBJ\_narrow} ($+15~\text{dB}$): BER drops $2.66\times$ ($\text{FER}: 100\% \to 94\%$).
+        \item \texttt{Pulse} ($+5~\text{dB}$): BER drops $127.5\times$ ($\text{FER}: 100\% \to 3\%$).
+    \end{itemize}
+    At low SIR (\texttt{Pulse} $\le 0~\text{dB}$ and \texttt{PBJ\_narrow} $+5~\text{dB}$), index-bit errors propagate across the subblock, giving OFDM-IM $\approx 1.3\text{--}1.4\times$ higher BER than classical 4-QAM, matching the threshold behavior in~\cite{kaplan2020itnac} on real RF hardware.
+\end{enumerate}

@@ -1,0 +1,103 @@
+% ==============================================================================
+% Section II: System Model and Three-Tier Experimental Methodology
+% Compatible with IEEEtran (two-column) via \input{section2_methodology}
+% Required packages in main.tex: amsmath, amssymb, graphicx, booktabs
+% ==============================================================================
+
+\section{System Model and Three-Tier Experimental Methodology}
+\label{sec:methodology}
+
+\subsection{Wi-Fi-Based OFDM Transceiver and Signal Model}
+\label{subsec:signal_model}
+
+We build upon the verified cross-device Wi-Fi-based OFDM transceiver from Lab~5, whose key parameters are summarized in Table~\ref{tab:sys_params}. Around the zero subcarrier, $52$ active subcarriers ($\mathcal{A} = \{-26,\dots,-1,1,\dots,26\}$) are allocated to $48$ data tones and four pilot tones at $\mathcal{P} = \{\pm 7, \pm 21\}$. Each transmit frame maintains consistent power across the Short Training Sequence (STS), Long Training Sequence (LTS), and OFDM data symbols, with $100$ prepended and appended zeros to make the beginning and end of the frame apparent. Complete synchronization thresholds and hardware settings are listed in Appendix~\ref{app:params} (Table~\ref{tab:b1}).
+
+\begin{table}[t]
+\centering
+\caption{Key System and Experimental Parameters}
+\label{tab:sys_params}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Carrier frequency $f_c$ & $905~\text{MHz}$ \\
+OFDM sample rate $f_s$ ($T_s$) & $1~\text{MHz}$ ($1~\mu\text{s}$) \\
+FFT size $N$ / CP length $N_{\text{CP}}$ & $64$ / $16$ \\
+Useful / total symbol duration & $T_u = 64~\mu\text{s}$ / $T_{\text{sym}} = 80~\mu\text{s}$ \\
+Subcarrier spacing $\Delta f_{\text{sc}}$ & $15.625~\text{kHz}$ \\
+Active subcarriers $\mathcal{A}$ & $48$ data $+$ $4$ pilot ($\pm 7, \pm 21$) \\
+Frame layout (excl.\ zero pads) & STS ($160$) $+$ LTS ($160$) $+$ $100$ data \\
+Total frame length & $8{,}320$ samples ($8.32~\text{ms}$) \\
+Modulation / bits per frame & 4-QAM ($9{,}600$), 16-QAM ($19{,}200$) \\
+Dual-TX OTA setup & 2901 (TX $30~\text{dB}$) $\to$ 2920 (RX $20~\text{dB}$) \\
+Frames per test run & SIM $60$--$200$; REC $99$--$100$; OTA $100$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+After cyclic prefix (CP) removal and FFT processing, the frequency-domain received signal on subcarrier $k \in \mathcal{A}$ in the $m$-th OFDM data symbol ($m = 1,\dots,100$) is written as
+\begin{equation}
+Y_m(k) = H(k)\, X_m(k)\, e^{j\phi_m} + J_m(k) + W_m(k),
+\label{eq:rx_model}
+\end{equation}
+where $X_m(k)$ is the unit-average-power modulated symbol, $H(k)$ is the channel frequency response across subcarriers, $\phi_m$ is the phase rotation caused by residual carrier frequency offset (CFO) and oscillator phase noise, $J_m(k)$ is the jamming component, and $W_m(k)$ is receiver noise.
+
+All software and hardware experiments are processed by the same offline receiver (\texttt{rx\_demod\_frame}) following the Lab~5 processing chain:
+\begin{enumerate}
+    \item \emph{Synchronization, CFO estimation, and correction}: DC removal using the prepended zeros, coarse CFO estimation from STS (lag~$16$, unambiguous range $\pm 31.25~\text{kHz}$), fine CFO estimation from LTS (lag~$64$, $\pm 7.8125~\text{kHz}$), and CFO correction across the received frame.
+    \item \emph{Channel estimation}: per-subcarrier least-squares (LS) channel estimate $\hat{H}(k) = \frac{1}{2}\big(Y_{\text{LTS},1}(k) + Y_{\text{LTS},2}(k)\big)/L(k)$, averaged over the two LTS symbols and applied across all $100$ OFDM data symbols.
+    \item \emph{Symbol equalization and pilot-assisted correction}: per-subcarrier equalization $Y_m(k)/\hat{H}(k)$, followed by using the four pilot tones to track the residual CFO (common phase error, $\hat{\phi}_m = \arg\!\big(\sum_{p \in \mathcal{P}} [Y_m(p)/\hat{H}(p)]\, P^*(p)\big)$) and further correct the data tones by $e^{-j\hat{\phi}_m}$ prior to QAM demodulation. Two counter-jamming methods, robust pilot tracking and subcarrier-interleaved OFDM with index modulation (OFDM-IM), are introduced and evaluated in Sections~\ref{sec:results}-D and~\ref{sec:results}-E.
+\end{enumerate}
+
+\subsection{Three-Tier Verification Platform and Jamming Scenarios}
+\label{subsec:platform_scenarios}
+
+To isolate algorithmic behavior from cross-device RF impairments, we establish a three-tier experimental pipeline sharing the same offline receiver and waveform generator (\texttt{intf\_generate}):
+\begin{enumerate}
+    \item \emph{Software Simulation (SIM)}: Generates controllable additive white Gaussian noise (AWGN), CFO, $6$-tap Rayleigh fading, and exact digital interference in MATLAB to benchmark against closed-form analytical theory.
+    \item \emph{Recorded Clean Signal with Digital Jamming Injection (REC)}: Uses jammer-free over-the-air (OTA) frames captured by USRP-2920 and digitally adds interference offline at exact digital signal-to-interference ratio (SIR, $\le 0.03~\text{dB}$ error). REC preserves real hardware CFO, phase noise, and quantization effects while eliminating antenna-path uncertainty.
+    \item \emph{Cross-USRP Dual-TX OTA Measurement (RF OTA)}: Both USRPs are connected to the same computer for control (Fig.~\ref{fig:usrp_setup}). USRP-2901 is configured with two transmit antennas operating at $f_c = 905~\text{MHz}$ ($\text{TX gain} = 30~\text{dB}$, shared local oscillator [LO]): \textbf{TX antenna~1 (Ch~1)} transmits the OFDM frame while \textbf{TX antenna~2 (Ch~2)} transmits the jamming waveform. USRP-2920 serves as the single-antenna receiver ($\text{RX gain} = 20~\text{dB}$), calibrating its noise floor when TX is not transmitting and logging raw IQ samples for bit-exact offline replay. Hardware configuration, independent-channel digital-to-analog converter (DAC) anti-clipping back-off, pre/mid/post clean-control stability checks (modulation error ratio [MER], $\Delta\text{MER} \le 1~\text{dB}$), and SHA-256 checksum logs are detailed in Appendices~\ref{app:params}--\ref{app:gates} (Table~\ref{tab:b4}).
+\end{enumerate}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{USRP_DualTX_Setup.png}
+    \caption{Cross-USRP Dual-TX OTA testbed at $905~\text{MHz}$: USRP-2901 transmits the OFDM signal (Ch~1) and jamming waveform (Ch~2) over two antennas to the single-antenna USRP-2920 receiver.}
+    \label{fig:usrp_setup}
+\end{figure}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{P00_Jammer_TF_Taxonomy_RealWaveforms.png}
+    \caption{Time--frequency profiles of the 10 core jamming scenarios generated directly by \texttt{intf\_generate.m} and evaluated on the Lab~5 64-FFT receiver grid ($f_s = 1~\text{MHz}$, $[-25, 0]~\text{dB}$ relative power). Panels 1--7 represent energy and dynamic jammers across the data band; Panels 8--10 represent protocol-aware preamble, pilot, and preamble-spoofing attacks.}
+    \label{fig:jammer_scenarios}
+\end{figure*}
+
+Fig.~\ref{fig:jammer_scenarios} shows the time--frequency profiles of our $10$ core jamming scenarios on the $64$-FFT receiver grid, grouped into two categories:
+\begin{itemize}
+    \item \emph{Energy and Dynamic Jammers}: Barrage (\texttt{BJ}), narrowband and half-band partial-band (\texttt{PBJ\_narrow}, \texttt{PBJ\_half}), linear FM chirp (\texttt{Sweep}), pulsed noise (\texttt{Pulse}), Arbitrary Jamming (\texttt{AJ}, a non-uniform per-subcarrier power allocation that generalizes uniform \texttt{BJ} and \texttt{PBJ}; here using Kaplan's two-level $1{:}2$ power step~\cite{kaplan2020itnac} across half of the active subcarriers), and symbol-wise hopping (\texttt{Random}). Unlike uniform \texttt{PBJ\_half} (equal power on $24$ data tones) and time-varying \texttt{Random} (symbol-wise hopping), \texttt{AJ} applies a fixed, non-uniform spectral power mask across the jammed band.
+    \item \emph{Protocol-Aware and Spoofing Attacks}: Time-Selective (\texttt{STS\_only}, \texttt{LTS\_only}, \texttt{Preamble\_all}, \texttt{Payload\_only}), Pilot-Targeted (\texttt{PBJ\_pilot\_hit}, \texttt{Pilot\_only}, and $K = 1\dots 4$ concentrated pilot attacks), and Preamble Spoofing (\texttt{Spoof\_STS}, \texttt{Spoof\_LTS}, \texttt{Spoof\_Preamble}).
+\end{itemize}
+Exact waveform generation formulas are given in Appendix~\ref{app:deriv}, and all bandwidths, frequency offsets, spectral masks, and active windows are listed in Appendix~\ref{app:params} (Table~\ref{tab:b2}).
+
+For fair cross-jammer evaluation, we distinguish two SIR conventions:
+\begin{itemize}
+    \item \emph{In-Burst vs.\ Frame-Average SIR}: $\text{SIR}_{\text{in-burst}} = 10\log_{10}(P_S / P_{J,\text{on}})$ measures jammer power while the jammer is active, whereas $\text{SIR}_{\text{frame-avg}} = \text{SIR}_{\text{in-burst}} - 10\log_{10} d$ (where $d \in (0, 1]$ is the jammer active fraction, or duty cycle) equalizes total frame energy for duty-cycled (\texttt{Pulse}) and time-selective (\texttt{STS}/\texttt{LTS}/\texttt{Preamble}) attacks.
+    \item \emph{Nominal TX SIR vs.\ Estimated RX SIR}: In Dual-TX OTA, \texttt{sir\_db} is the digital power ratio at the USRP-2901 transmitter. Because TX antenna~1 and TX antenna~2 traverse distinct wireless paths to USRP-2920, the effective SIR at the receiver differs by a setup-dependent offset (typically $+2.5$ to $+7.5~\text{dB}$). For cross-date comparison against REC/SIM, we estimate the RX SIR offset for each test run from the ratio of excess per-subcarrier error vector magnitude squared ($\text{EVM}^2$) between RF and REC (Appendix~\ref{app:params}).
+\end{itemize}
+
+\subsection{Receiver Diagnostic Modes and Evaluation Metrics}
+\label{subsec:metrics}
+
+To separate complete-frame acquisition failures from demodulation errors, our offline pipeline supports three receiver modes: \texttt{practical} (full Lab~5 trigger gate $\rightarrow$ synchronization $\rightarrow$ demodulation), \texttt{full\_search} (bypassing the amplitude trigger gate to separate trigger loss from synchronization loss), and \emph{genie-aided timing} (SIM/REC only, supplying the exact known frame start $s$ to isolate pure demodulation limits).
+
+Reliability is evaluated using three complementary metrics across $100$ frames per test run:
+\begin{enumerate}
+    \item \emph{Synchronization Rate (\texttt{sync\_rate})}: Fraction of frames passing all acquisition checks (amplitude trigger gate, LTS matched-filter peak-to-median ratio $> 8$, complete capture within the receive buffer, and two-LTS similarity $\text{lts\_sim} > 0.9$).
+    \item \emph{Conditional Bit Error Rate ($\text{BER} \mid \text{sync\_ok}$)}: Total BER (and BER per subcarrier) computed strictly over successfully synchronized frames. Excluding unsynchronized frames prevents synchronization thresholds from distorting demodulation comparisons; however, when \texttt{sync\_rate} is low ($< 80\%$), conditional BER exhibits selection bias and must be interpreted jointly with \texttt{sync\_rate} and \texttt{FER} (or evaluated via genie-aided timing in SIM/REC).
+    \item \emph{Frame Error Rate (\texttt{FER})}: Overall packet error rate, counting a frame as erroneous if synchronization fails or if $\ge 1$ decoded bit is in error.
+\end{enumerate}

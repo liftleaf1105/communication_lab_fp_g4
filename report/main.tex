@@ -1,0 +1,50 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% If figures are uploaded in the same folder as main.tex, this works directly.
+\graphicspath{{./}{../ofdm_interf/results/report/figures/paper/}{../ofdm_interf/results/sweep_aj_random_4qam/figures/rf/}{../ofdm_interf/results/cfo_pilot_4vs16/figures/}{../ofdm_interf/results/pilot_count_1to4/figures/}}
+
+\title{Hardware Evaluation of OFDM Systems under Jamming Attacks:\\{\Large Analysis and Countermeasures}}
+
+\author{
+\IEEEauthorblockN{Chen-Chia Chang, Sheng Chen, and Shih-Ting Chen}
+\IEEEauthorblockA{Department of Electrical Engineering, National Taiwan University\\
+Communication Systems Laboratory (Group 4)}
+}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+
+\begin{abstract}
+Orthogonal frequency-division multiplexing (OFDM) is widely used in wireless systems such as Wi-Fi; however, its fixed preamble and pilot structure makes it vulnerable to physical-layer jamming. Most prior studies analyze OFDM jamming and counter-jamming through theory or software simulations, with limited validation on real radio hardware. In this work, we evaluate physical-layer jamming and counter-jamming on a Wi-Fi-based OFDM link across three tiers: software simulation (SIM), recorded clean signal with digital jamming injection (REC), and $905~\text{MHz}$ cross-USRP Dual-TX over-the-air (OTA) measurements. Comparing ten jamming scenarios across energy, dynamic, preamble, pilot, and spoofing attacks, we find that concentrating fixed jammer power into fewer subcarriers, shorter bursts, or pilot tones causes higher bit error rate (BER) than uniform barrage jamming at practical signal-to-interference ratios (SIRs). We also evaluate two defenses on hardware: receiver-side robust pilot tracking (outlier rejection and maximum-ratio combining [MRC]), which lowers single-pilot attack BER by up to $230\times$, and equal-rate subcarrier-interleaved OFDM with index modulation (OFDM-IM), which lowers OTA BER by $2.4\times$ to $127.5\times$ under data-band jamming at moderate-to-high SIR.
+\end{abstract}
+
+\vspace{4pt}
+{\raggedright\footnotesize
+\noindent\textbf{Demo Video:} \url{https://www.youtube.com/watch?v=FCDh0dTGicM}\par
+\noindent\textbf{Code Repository:} \url{https://github.com/liftleaf1105/communication_lab_fp_g4}\par
+}
+
+\input{section1_introduction}
+\input{section2_methodology}
+\input{section3_results}
+\input{section4_conclusion}
+
+\input{appendices}
+
+\FloatBarrier
+\begin{thebibliography}{9}
+\bibitem{kaplan2020itnac} A.~Kaplan, I.~Altunbas, G.~K.~Kurt, M.~Kesal, and D.~Kucukyavuz, ``OFDM-IM performance evaluation under jamming attack,'' in \emph{Proc.\ 30th Int.\ Telecommun.\ Netw.\ Appl.\ Conf.\ (ITNAC)}, Nov.~2020, pp.~1--6.
+\end{thebibliography}
+
+\end{document}
